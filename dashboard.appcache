@@ -1,5 +1,5 @@
 CACHE MANIFEST
-# versi 8
+# versi 9
 # Naikkan nombor versi di atas setiap kali index.html diubah,
 # supaya iPad memuat turun versi baru.
 
@@ -7,6 +7,7 @@ CACHE:
 index.html
 fonts/VT323-Regular.ttf
 fonts/LilitaOne-Regular.ttf
+ikon/ikon-180.png
 
 NETWORK:
 *

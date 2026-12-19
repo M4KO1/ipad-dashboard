@@ -22,6 +22,15 @@ Takwim sekolah dan senarai cuti tersimpan dalam `index.html` dan perlu dikemas k
 3. Buka dashboard dari ikon di skrin utama.
 4. **Settings → General → Auto-Lock → Never**, dan hidupkan **Guided Access** (tekan Home 3 kali).
 
+## Buka pada telefon Android
+Tiada tetapan khas diperlukan. Pada skrin kecil, dashboard bertukar kepada susun atur satu lajur yang boleh ditatal.
+1. Buka alamat di atas dalam **Chrome**.
+2. Tekan menu **⋮ → Add to Home screen** (atau **Install app**) untuk ikon skrin penuh.
+3. Skrin kekal hidup selagi dashboard dibuka (tetapan `skrinSentiasaHidup`).
+   Untuk paparan 24 jam, hidupkan juga **Developer options → Stay awake** (semasa dicas).
+
+Nota: Android memerlukan internet setiap kali dashboard dibuka. Salinan luar talian hanya disokong oleh Safari iPad.
+
 ## Kemas kini takwim, cuti atau tetapan
 Semua tetapan berada dalam bahagian `CONFIG` di bahagian atas skrip dalam `index.html`:
 
@@ -34,6 +43,7 @@ Semua tetapan berada dalam bahagian `CONFIG` di bahagian atas skrip dalam `index
 | `takwim` | Penggal dan cuti sekolah |
 | `tema` | `"mainan"` atau `"piksel"` |
 | `malapDari`, `malapHingga`, `kekuatanMalap` | Mod malap waktu malam |
+| `skrinSentiasaHidup` | Elak skrin padam di Android/Chrome |
 
 Cara mengubah terus di GitHub (boleh dari telefon):
 1. Buka `index.html` dalam repositori ini dan tekan ikon pensel (Edit).

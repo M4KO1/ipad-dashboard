@@ -1,0 +1,14 @@
+{
+  "name": "Dashboard Lahad Datu",
+  "short_name": "Dashboard",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#3fb0ff",
+  "theme_color": "#3fb0ff",
+  "icons": [
+    { "src": "ikon/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikon/ikon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

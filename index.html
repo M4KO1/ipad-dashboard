@@ -7,6 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Dashboard">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#3fb0ff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon/ikon-180.png">
+<link rel="icon" type="image/png" href="ikon/ikon-192.png">
 <style>
   /* Ditulis untuk Safari iOS 9: tiada CSS grid, tiada CSS variables.
      Dua tema: "mainan" (blok mainan terang) dan "piksel" (blok piksel).
@@ -273,6 +278,45 @@
     .piksel table.cal td { height: 29px; font-size: 24px; }
     .piksel .ev:nth-child(n+4) { display: none; }
   }
+  /* ================= TELEFON (skrin kecil): satu lajur, boleh ditatal =================
+     iPad (1024x768) tidak terkesan oleh bahagian ini. */
+  @media (max-width: 700px), (max-height: 560px) {
+    html, body { height: auto; min-height: 100%; }
+    body { overflow: auto; -webkit-overflow-scrolling: touch; }
+    #wrap { position: static; display: block; padding: 12px 12px 20px 12px; }
+    #top, #bottom, #leftCol { display: block; }
+    #clockCard, #nowCard, #solat, #events, #calCard, #leftCol {
+      width: auto; margin: 0 0 16px 0;
+    }
+    #events { overflow: visible; }
+    .ev { white-space: normal; }
+    .mainan .ev:nth-child(n+4), .piksel .ev:nth-child(n+4) { display: block; }
+    #solatHead { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+    #solatNext { text-align: left; width: 100%; }
+    #solatRow { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+    .sw, .sw:first-child, .sw:last-child { -webkit-flex: 1 1 28%; flex: 1 1 28%; margin: 3px; }
+    #status { text-align: center; }
+
+    .mainan #wrap { padding-bottom: 24px; }
+    .mainan #top, .mainan #solat { margin-bottom: 18px; }
+    .mainan #time { font-size: 80px; }
+    .mainan #sec { font-size: 32px; }
+    .mainan #date { font-size: 24px; }
+    .mainan #greet { font-size: 16px; }
+    .mainan #school { font-size: 15px; }
+    .mainan #nowTemp { font-size: 60px; }
+    .mainan .ev { font-size: 16px; }
+    .mainan .ev .when { min-width: 110px; }
+    .mainan table.cal td { height: 38px; font-size: 20px; }
+
+    .piksel #time { font-size: 92px; }
+    .piksel #sec { font-size: 40px; }
+    .piksel #date { font-size: 28px; }
+    .piksel #school { font-size: 20px; }
+    .piksel .ev { font-size: 22px; }
+    .piksel .ev .when { min-width: 130px; }
+    .piksel table.cal td { height: 36px; }
+  }
 </style>
 </head>
 <body class="mainan">
@@ -415,7 +459,11 @@ var CONFIG = {
   tema: "mainan",
 
   // Selepas tekan tarikh, kalendar kembali ke hari ini selepas sekian saat
-  kembaliKeHariIniSaat: 60
+  kembaliKeHariIniSaat: 60,
+
+  // Android/Chrome: elak skrin padam semasa dashboard dibuka.
+  // (iPad: guna Settings -> General -> Auto-Lock -> Never)
+  skrinSentiasaHidup: true
 };
 
 /* ==================================================================== */
@@ -1012,6 +1060,23 @@ $("cal").onclick = calTap;
 $("calPrev").onclick = function () { calMove(-1); };
 $("calNext").onclick = function () { calMove(1); };
 $("calTitle").onclick = backToToday;
+
+/* ---------- Skrin sentiasa hidup (Screen Wake Lock: Chrome Android) ---------- */
+var wakeLock = null;
+function keepAwake() {
+  if (!CONFIG.skrinSentiasaHidup || !navigator.wakeLock || wakeLock) return;
+  try {
+    navigator.wakeLock.request("screen").then(function (l) {
+      wakeLock = l;
+      l.addEventListener("release", function () { wakeLock = null; });
+    }, function () {});
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible") keepAwake();
+}, false);
+document.addEventListener("click", keepAwake, false);   // cuba lagi selepas sentuhan
+keepAwake();
 tickClock();
 setInterval(tickClock, 1000);
 loadCachedWeather();
