@@ -16,6 +16,16 @@ Lokasi: Lahad Datu, Sabah.
 Cuaca dan waktu solat dimuat terus oleh iPad melalui Wi-Fi.
 Takwim sekolah dan senarai cuti tersimpan dalam `index.html` dan perlu dikemas kini sendiri.
 
+## Lokasi automatik (GPS)
+Cuaca, zon waktu solat dan nama tempat mengikut lokasi peranti.
+- Kali pertama dibuka, peranti akan minta izin lokasi. Tekan **Allow / Benarkan**.
+- Zon JAKIM dan nama daerah dikesan melalui `api.waktusolat.app/zones/{lat}/{long}`.
+- 📍 di sebelah nama tempat bermaksud lokasi automatik sedang digunakan.
+- **Tekan nama tempat** dalam kad cuaca untuk tukar antara automatik dan lokasi tetap.
+  Tetapan ini berasingan bagi setiap peranti.
+- Jika izin ditolak atau lokasi gagal dikesan, dashboard guna lokasi tetap dalam `CONFIG`.
+- Takwim sekolah, cuti umum dan hujung minggu **tidak** berubah ikut lokasi (kekal Sabah).
+
 ## Pasang pada iPad
 1. Buka alamat di atas dalam **Safari** pada iPad.
 2. Tekan **Share (□↑) → Add to Home Screen**.
@@ -36,8 +46,9 @@ Semua tetapan berada dalam bahagian `CONFIG` di bahagian atas skrip dalam `index
 
 | Tetapan | Kegunaan |
 |---|---|
-| `namaLokasi`, `latitud`, `longitud` | Lokasi cuaca |
-| `zonSolat`, `namaZonSolat` | Zon waktu solat JAKIM |
+| `lokasiAuto` | `true` = ikut lokasi peranti (lalai) |
+| `namaLokasi`, `latitud`, `longitud` | Lokasi tetap / sandaran untuk cuaca |
+| `zonSolat`, `namaZonSolat` | Zon waktu solat tetap / sandaran |
 | `acaraTahunan` | Cuti umum bertarikh tetap (berulang setiap tahun) |
 | `acara` | Cuti/acara tarikh tertentu. Tambah `cuti: false` untuk acara yang bukan cuti |
 | `takwim` | Penggal dan cuti sekolah |

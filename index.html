@@ -62,6 +62,7 @@
   #calLegend i.lgDot { width: 7px; height: 7px; vertical-align: 2px; }
   #calLegend i.lgPh { width: 12px; height: 12px; }
   #status { text-align: right; }
+  #lokNama { cursor: pointer; }
   #dim { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000000;
          pointer-events: none; display: none; }
   #calLegend .hint { margin-top: 2px; }
@@ -376,7 +377,13 @@ var ASET = {"ikon64":{"cerah":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEA
    supaya iPad memuat turun versi baru.
    ==================================================================== */
 var CONFIG = {
-  // Lokasi untuk cuaca. Cari koordinat di Google Maps:
+  // Lokasi automatik (GPS / lokasi peranti). Cuaca, zon waktu solat dan nama
+  // tempat ikut lokasi peranti. Jika lokasi tidak dibenarkan atau gagal,
+  // dashboard guna lokasi tetap di bawah.
+  // Setiap peranti boleh tukar sendiri: tekan nama tempat dalam kad cuaca.
+  lokasiAuto: true,
+
+  // Lokasi tetap (sandaran). Cari koordinat di Google Maps:
   // tekan lama pada peta, nombor pertama = latitud, kedua = longitud.
   namaLokasi: "Lahad Datu, Sabah",
   latitud: 5.0300,
@@ -676,6 +683,117 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+/* ---------- Lokasi (automatik melalui GPS, atau tetap) ---------- */
+// LOK = lokasi yang sedang digunakan oleh cuaca & waktu solat.
+var LOK = null;
+
+function lokasiTetap() {
+  return { lat: CONFIG.latitud, lon: CONFIG.longitud, nama: CONFIG.namaLokasi,
+           zon: CONFIG.zonSolat, namaZon: CONFIG.namaZonSolat, gps: false };
+}
+function modLokasi() {          // "auto" atau "tetap" (tetapan peranti ini)
+  var m = null;
+  try { m = localStorage.getItem("lokasiMod"); } catch (e) {}
+  return m || (CONFIG.lokasiAuto ? "auto" : "tetap");
+}
+function simpanLok() { try { localStorage.setItem("lokasiGps", JSON.stringify(LOK)); } catch (e) {} }
+
+function initLokasi() {
+  LOK = lokasiTetap();
+  if (modLokasi() === "auto") {
+    try {
+      var c = JSON.parse(localStorage.getItem("lokasiGps"));
+      if (c && c.gps && typeof c.lat === "number" && c.zon) LOK = c;   // lokasi GPS terakhir
+    } catch (e) {}
+  }
+}
+
+function jarakKm(lat1, lon1, lat2, lon2) {
+  var r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLon = (lon2 - lon1) * r;
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return 12742 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function namaCantik(s) {         // "LAHAD DATU" -> "Lahad Datu"
+  return String(s).toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g, function (m, a, b) {
+    return a + b.toUpperCase();
+  });
+}
+
+var lokSedangCari = false;
+function cariLokasi(paksa) {
+  if (modLokasi() !== "auto" || !navigator.geolocation || lokSedangCari) return;
+  try { if (!paksa && localStorage.getItem("lokasiDitolak")) return; } catch (e) {}
+  lokSedangCari = true;
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    lokSedangCari = false;
+    try { localStorage.removeItem("lokasiDitolak"); } catch (e) {}
+    var lat = Math.round(pos.coords.latitude * 10000) / 10000;
+    var lon = Math.round(pos.coords.longitude * 10000) / 10000;
+    // Abaikan pergerakan kecil (< 2 km) supaya tidak memuat semula tanpa perlu
+    if (!paksa && LOK.gps && jarakKm(LOK.lat, LOK.lon, lat, lon) < 2) return;
+    tukarKeKoordinat(lat, lon);
+  }, function (err) {
+    lokSedangCari = false;
+    if (err && err.code === 1) {       // pengguna tidak benarkan
+      try { localStorage.setItem("lokasiDitolak", "1"); } catch (e) {}
+      setStatus("Akses lokasi tidak dibenarkan. Guna lokasi tetap: " + CONFIG.namaLokasi);
+    } else {
+      setStatus("Lokasi peranti tidak dapat dikesan. Guna lokasi terakhir.");
+    }
+  }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 15 * 60 * 1000 });
+}
+
+function tukarKeKoordinat(lat, lon) {
+  var baru = { lat: lat, lon: lon, nama: "Lokasi semasa", zon: LOK.zon, namaZon: LOK.namaZon, gps: true };
+  // Cari zon JAKIM & nama daerah daripada koordinat
+  getJson("https://api.waktusolat.app/zones/" + lat + "/" + lon, function (z) {
+    if (z && /^[A-Z]{3}[0-9]{2}$/.test(z.zone)) {
+      var daerah = z.district ? namaCantik(z.district) : "";
+      var negeri = z.state && String(z.state).length > 3 ? namaCantik(z.state) : "";
+      baru.zon = z.zone;
+      baru.namaZon = daerah || z.zone;
+      baru.nama = daerah ? daerah + (negeri ? ", " + negeri : "") : "Lokasi semasa";
+    }
+    gunaLokasi(baru);
+  }, function () {
+    // Di luar Malaysia atau API gagal: cuaca ikut GPS, waktu solat kekal zon terakhir
+    gunaLokasi(baru);
+  });
+}
+
+function gunaLokasi(baru) {
+  var zonBerubah = baru.zon !== LOK.zon;
+  LOK = baru;
+  if (LOK.gps) simpanLok();
+  loadWeather();
+  if (zonBerubah) { solatMem = {}; solatGagal = false; }
+  ensureSolat(new Date());
+  drawSolat(new Date());
+  lukisNamaLokasi();
+}
+
+function lukisNamaLokasi() {
+  var el = $("lokNama");
+  if (el) el.innerHTML = (LOK.gps ? "&#128205; " : "") + escapeHtml(LOK.nama);
+}
+
+function togolLokasi() {
+  var auto = modLokasi() !== "auto";
+  try {
+    localStorage.setItem("lokasiMod", auto ? "auto" : "tetap");
+    localStorage.removeItem("lokasiDitolak");
+  } catch (e) {}
+  if (auto) {
+    setStatus("Lokasi: automatik (GPS). Mencari lokasi...");
+    cariLokasi(true);
+  } else {
+    setStatus("Lokasi: tetap (" + CONFIG.namaLokasi + ")");
+    gunaLokasi(lokasiTetap());
+  }
+}
+
 /* ---------- Waktu solat (JAKIM e-Solat melalui api.waktusolat.app) ---------- */
 var BULAN_HIJRI = ["Muharram", "Safar", "Rabiulawal", "Rabiulakhir", "Jamadilawal", "Jamadilakhir",
                    "Rejab", "Syaaban", "Ramadan", "Syawal", "Zulkaedah", "Zulhijjah"];
@@ -688,14 +806,14 @@ var solatGagal = false;
 var hijriText = "";
 var solatLoading = {};
 
-function solatKey(y, m) { return "solat-" + CONFIG.zonSolat + "-" + y + "-" + m; }
+function solatKey(y, m) { return "solat-" + LOK.zon + "-" + y + "-" + m; }
 
 function solatUrl(scheme, y, m) {
-  return scheme + "://api.waktusolat.app/v2/solat/" + CONFIG.zonSolat + "?year=" + y + "&month=" + m;
+  return scheme + "://api.waktusolat.app/v2/solat/" + LOK.zon + "?year=" + y + "&month=" + m;
 }
 
 function solatMonth(y, m) {          // m = 1..12; pulang senarai atau null
-  var k = y + "-" + m;
+  var k = LOK.zon + "-" + y + "-" + m;
   if (solatMem[k]) return solatMem[k];
   try {
     var c = JSON.parse(localStorage.getItem(solatKey(y, m)));
@@ -705,12 +823,13 @@ function solatMonth(y, m) {          // m = 1..12; pulang senarai atau null
 }
 
 function loadSolatMonth(y, m) {
-  var k = y + "-" + m;
+  var k = LOK.zon + "-" + y + "-" + m;
   if (solatMonth(y, m) || solatLoading[k]) return;
   solatLoading[k] = true;
   function ok(data) {
     solatLoading[k] = false;
     if (!data || !data.prayers || !data.prayers.length) { failed("data kosong"); return; }
+    if (data.zone && data.zone !== LOK.zon) return;   // jawapan untuk zon lama
     solatMem[k] = data.prayers;
     solatGagal = false;
     try { localStorage.setItem(solatKey(y, m), JSON.stringify(data.prayers)); } catch (e) {}
@@ -784,7 +903,7 @@ function durasi(sec) {
 
 function drawSolat(now) {
   var today = solatDay(now);
-  $("solatTitle").innerHTML = "Waktu Solat <span>" + escapeHtml(CONFIG.namaZonSolat) + "</span>";
+  $("solatTitle").innerHTML = "Waktu Solat <span>" + escapeHtml(LOK.namaZon) + " (" + LOK.zon + ")</span>";
   hijriText = today ? fmtHijri(today.hijri) : "";
   if (!today) {
     $("solatNext").innerHTML = "";
@@ -968,7 +1087,7 @@ function dropImg() {
 
 function weatherUrl(scheme) {
   return scheme + "://api.open-meteo.com/v1/forecast" +
-    "?latitude=" + CONFIG.latitud + "&longitude=" + CONFIG.longitud +
+    "?latitude=" + LOK.lat + "&longitude=" + LOK.lon +
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
     "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
     "&timezone=auto&forecast_days=1";
@@ -1021,8 +1140,10 @@ function renderWeather(data, when) {
     if (pp !== null && pp !== undefined) today += " &middot; " + dropImg() + pp + "%";
     today += "<br>";
   }
-  $("nowMeta").innerHTML = CONFIG.namaLokasi + "<br>" + today + "Terasa " +
+  $("nowMeta").innerHTML = "<span id='lokNama'></span><br>" + today + "Terasa " +
     Math.round(cur.apparent_temperature) + "&deg; &middot; Lembap " + cur.relative_humidity_2m + "%";
+  lukisNamaLokasi();
+  $("lokNama").onclick = togolLokasi;
   setStatus("Cuaca dikemas kini " + pad(when.getHours()) + ":" + pad(when.getMinutes()));
 }
 
@@ -1056,6 +1177,7 @@ if (window.applicationCache) {
 
 /* ---------- Mula ---------- */
 document.body.className = CONFIG.tema === "piksel" ? "piksel" : "mainan";
+initLokasi();
 $("cal").onclick = calTap;
 $("calPrev").onclick = function () { calMove(-1); };
 $("calNext").onclick = function () { calMove(1); };
@@ -1084,6 +1206,11 @@ loadWeather();
 setInterval(loadWeather, CONFIG.kemasKiniCuacaMinit * 60 * 1000);
 setInterval(nudge, 10 * 60 * 1000);
 setInterval(function () { ensureSolat(new Date()); }, 30 * 60 * 1000);
+cariLokasi(false);
+setInterval(function () { cariLokasi(false); }, 30 * 60 * 1000);
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible") cariLokasi(false);
+}, false);
 </script>
 </body>
 </html>
