@@ -1,81 +1,132 @@
 # ipad-dashboard
 
-Dashboard jam, cuaca, waktu solat dan kalendar sekolah untuk iPad lama (iPad 2, iOS 9.3.5).
-Lokasi: Lahad Datu, Sabah.
+A wall dashboard that turns an old iPad (tested target: iPad 2 on iOS 9.3.5) or any phone or tablet into a clock with the weather, Malaysian prayer times and a school and holiday calendar for Sabah.
 
-**Alamat dashboard:** https://m4ko1.github.io/ipad-dashboard/
+**Live demo:** https://m4ko1.github.io/ipad-dashboard/
 
-## Apa yang ada
-- Jam, tarikh dan tarikh Hijrah
-- Cuaca semasa (Open-Meteo, tanpa API key)
-- Waktu solat zon JAKIM **SBH03** (data e-Solat melalui api.waktusolat.app)
-- Kalendar yang boleh ditekan: takwim sekolah Sabah (Kumpulan B), cuti umum dan cuti ganti
-- Dua tema: `mainan` dan `piksel`
-- Mod malap waktu malam
+![Dashboard on an iPad, toy theme, Bahasa Melayu](docs/screenshots/ipad-toy-ms.png)
 
-Cuaca dan waktu solat dimuat terus oleh iPad melalui Wi-Fi.
-Takwim sekolah dan senarai cuti tersimpan dalam `index.html` dan perlu dikemas kini sendiri.
+> Screenshots use sample data. The live dashboard loads real data.
 
-## Lokasi automatik (GPS)
-Cuaca, zon waktu solat dan nama tempat mengikut lokasi peranti.
-- Kali pertama dibuka, peranti akan minta izin lokasi. Tekan **Allow / Benarkan**.
-- Zon JAKIM dan nama daerah dikesan melalui `api.waktusolat.app/zones/{lat}/{long}`.
-- 📍 di sebelah nama tempat bermaksud lokasi automatik sedang digunakan.
-- **Tekan nama tempat** dalam kad cuaca untuk tukar antara automatik dan lokasi tetap.
-  Tetapan ini berasingan bagi setiap peranti.
-- Jika izin ditolak atau lokasi gagal dikesan, dashboard guna lokasi tetap dalam `CONFIG`.
-- Takwim sekolah, cuti umum dan hujung minggu **tidak** berubah ikut lokasi (kekal Sabah).
+## Features
 
-## Pasang pada iPad
-1. Buka alamat di atas dalam **Safari** pada iPad.
-2. Tekan **Share (□↑) → Add to Home Screen**.
-3. Buka dashboard dari ikon di skrin utama.
-4. **Settings → General → Auto-Lock → Never**, dan hidupkan **Guided Access** (tekan Home 3 kali).
+- **Clock**: date, Hijri date and greeting.
+- **Weather**: current conditions, today's high and low, and chance of rain (Open-Meteo).
+- **Air quality and UV index**: US AQI and the current UV index. At night it shows today's peak UV instead (Open-Meteo Air Quality).
+- **MetMalaysia warnings**: active weather warnings for your state and recent earthquakes nearby (api.data.gov.my). Tap the red strip for details.
+- **Prayer times**: JAKIM e-Solat times for your zone, with a countdown to the next prayer. Imsak is shown during Ramadan.
+- **Automatic location**: weather, prayer zone and place name follow the device's location. If location is unavailable, a fixed location is used.
+- **Calendar**: tap any date to see public holidays, replacement holidays and the Sabah school calendar (KPM, Group B).
+- **Two languages**: Bahasa Melayu and English.
+- **Two themes**: "Toy" (bright blocks) and "Pixel" (pixel blocks).
+- **Night mode**: the screen is darkened from 22:00 to 06:00.
+- **Works offline on old iPads**: Safari on iOS 9 keeps a copy of the dashboard (AppCache).
+- **Phone layout**: on small screens the cards stack in a single scrolling column.
 
-## Buka pada telefon Android
-Tiada tetapan khas diperlukan. Pada skrin kecil, dashboard bertukar kepada susun atur satu lajur yang boleh ditatal.
-1. Buka alamat di atas dalam **Chrome**.
-2. Tekan menu **⋮ → Add to Home screen** (atau **Install app**) untuk ikon skrin penuh.
-3. Skrin kekal hidup selagi dashboard dibuka (tetapan `skrinSentiasaHidup`).
-   Untuk paparan 24 jam, hidupkan juga **Developer options → Stay awake** (semasa dicas).
-
-Nota: Android memerlukan internet setiap kali dashboard dibuka. Salinan luar talian hanya disokong oleh Safari iPad.
-
-## Kemas kini takwim, cuti atau tetapan
-Semua tetapan berada dalam bahagian `CONFIG` di bahagian atas skrip dalam `index.html`:
-
-| Tetapan | Kegunaan |
+| Pixel theme, English | Date details |
 |---|---|
-| `lokasiAuto` | `true` = ikut lokasi peranti (lalai) |
-| `namaLokasi`, `latitud`, `longitud` | Lokasi tetap / sandaran untuk cuaca |
-| `zonSolat`, `namaZonSolat` | Zon waktu solat tetap / sandaran |
-| `acaraTahunan` | Cuti umum bertarikh tetap (berulang setiap tahun) |
-| `acara` | Cuti/acara tarikh tertentu. Tambah `cuti: false` untuk acara yang bukan cuti |
-| `takwim` | Penggal dan cuti sekolah |
-| `tema` | `"mainan"` atau `"piksel"` |
-| `malapDari`, `malapHingga`, `kekuatanMalap` | Mod malap waktu malam |
-| `skrinSentiasaHidup` | Elak skrin padam di Android/Chrome |
+| ![Pixel theme](docs/screenshots/ipad-pixel-en.png) | ![Date details](docs/screenshots/date-details-en.png) |
 
-Cara mengubah terus di GitHub (boleh dari telefon):
-1. Buka `index.html` dalam repositori ini dan tekan ikon pensel (Edit).
-2. Ubah bahagian `CONFIG`, kemudian tekan **Commit changes**.
-3. Buka `dashboard.appcache`, naikkan nombor `# versi`, dan **Commit changes**.
-   *Tanpa langkah ini iPad akan terus memaparkan versi lama.*
-4. Tunggu beberapa minit. iPad akan muat versi baru dengan sendirinya
-   (atau tutup dan buka semula dashboard).
+| MetMalaysia warnings | Settings |
+|---|---|
+| ![Warnings](docs/screenshots/alerts-en.png) | ![Settings panel](docs/screenshots/settings-en.png) |
 
-## Peringatan tahunan
-- Takwim sekolah dan cuti umum yang tarikhnya berubah (Tahun Baru Cina, Hari Raya, Wesak,
-  Deepavali dll.) dimasukkan hingga **31 Disember 2027**. Tambah tarikh 2028 bila diumumkan.
-- Tarikh bertanda *(tentatif)* belum disahkan dengan warta rasmi Sabah.
+| iPad portrait | Android phone |
+|---|---|
+| ![iPad portrait](docs/screenshots/ipad-toy-en-portrait.png) | ![Phone](docs/screenshots/phone-toy-en.png) |
 
-## Jalankan dari PC (pilihan)
-`serve.py` menghantar dashboard dari PC melalui Wi-Fi rumah, sebagai cadangan jika GitHub Pages tidak dapat dibuka pada iPad:
+## Install
+
+### iPad (Safari)
+1. Open https://m4ko1.github.io/ipad-dashboard/ in **Safari**.
+2. Tap **Share → Add to Home Screen**, then open the dashboard from the new icon.
+3. Allow location access, or choose **Fixed** location in Settings.
+4. Keep the screen on with **Settings → General → Auto-Lock → Never**.
+5. Optional: lock the iPad to the dashboard with **Guided Access**, under *Settings → General → Accessibility*. Triple-click Home to start it.
+
+### Android (Chrome)
+1. Open the link in **Chrome** and allow location access.
+2. Tap **⋮ → Add to Home screen** (or **Install app**).
+3. The screen stays on while the dashboard is open. For a 24/7 display, also turn on **Developer options → Stay awake**.
+
+On Android, the dashboard needs internet access each time it opens. Only Safari on iOS keeps an offline copy.
+
+## Settings on each device
+
+Tap **⚙ Settings** (bottom left) to change these on the current device only:
+
+| Setting | Options |
+|---|---|
+| Language | Bahasa Melayu / English |
+| Theme | Toy / Pixel |
+| Location | Automatic (GPS) / Fixed |
+
+You can also switch between automatic and fixed location by tapping the place name in the weather card. 📍 means automatic location is in use.
+
+## Configuration (`config.js`)
+
+`config.js` sets the defaults for every device and holds all calendar data. It is the only file you normally edit.
+
+| Key | Purpose |
+|---|---|
+| `language`, `theme`, `autoLocation` | Defaults for new devices |
+| `fixedLocation` | Fallback place name, coordinates and JAKIM prayer zone |
+| `clock24h`, `showSeconds`, `weekStartsMonday`, `weekendDays` | Clock and calendar format |
+| `alerts` | MetMalaysia weather warnings and earthquake radius and age |
+| `dimFrom`, `dimUntil`, `dimStrength` | Night mode |
+| `keepScreenOn` | Keep Android screens awake |
+| `annualHolidays` | Fixed-date public holidays (`MM-DD`), repeated every year |
+| `holidays` | Public holidays whose date changes each year (`YYYY-MM-DD`). Add `holiday: false` for a personal event that is not a holiday, or `tentative: true` for a date that is not yet confirmed |
+| `substituteHolidays` | A public holiday on a Sunday moves to the next working day |
+| `schoolCalendar` | School terms and school holidays |
+
+### Editing on GitHub (works from a phone)
+1. Open `config.js` in this repository, tap the pencil icon, make your change and **Commit changes**.
+2. Open `dashboard.appcache`, increase the `# version` number and **Commit changes**. Without this step, iPads keep showing the old version.
+3. Wait a few minutes for GitHub Pages to publish. Devices pick up the new version by themselves, or when the dashboard is reopened.
+
+### Yearly maintenance
+- The school calendar and movable holidays (Chinese New Year, Hari Raya, Wesak, Deepavali and others) are filled in **until 31 December 2027**. From 1 January 2028, the school status line asks for an update.
+- Entries marked `tentative: true` are not yet confirmed by the Sabah state gazette.
+- KPM's extra festive school holidays for 2027 were not announced when this was written.
+
+## Data sources
+
+| Data | Source | Notes |
+|---|---|---|
+| Weather | [Open-Meteo](https://open-meteo.com/) | Free, no API key. Licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Air quality and UV | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) | US AQI bands, which are close to Malaysia's API (IPU) bands. Not an official Department of Environment reading |
+| Prayer times, zone lookup | [api.waktusolat.app](https://api.waktusolat.app/) | Community API that mirrors JAKIM e-Solat. Zone lookup by coordinates |
+| Weather warnings, earthquakes | [api.data.gov.my](https://developer.data.gov.my/realtime-api/weather) (MetMalaysia) | If the data cannot be loaded, no warning is shown and the rest of the dashboard is unaffected |
+| School calendar, holidays | KPM academic calendar and public holiday lists for Sabah | Entered by hand in `config.js` |
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | Page structure |
+| `config.js` | Settings and calendar data |
+| `app.js` | Logic: clock, weather, prayer times, calendar, warnings, settings, BM/EN text |
+| `style.css` | Layout and the two themes. Phone layout is at the end |
+| `assets.js` | Weather icons (generated original drawings) |
+| `dashboard.appcache` | Offline copy for Safari on iOS 9 |
+| `manifest.webmanifest`, `icons/` | Home-screen icon and full-screen mode on Android |
+| `fonts/` | VT323 and Lilita One (SIL Open Font License 1.1) |
+| `serve.py` | Optional local server for testing on the home Wi-Fi |
+| `docs/screenshots/` | Images used in this README |
+
+## Browser support
+
+All JavaScript is plain ES5, and the CSS avoids grid and custom properties, so the dashboard runs on Safari for iOS 9. Keep to that style when editing.
+
+## Local testing
 
 ```
 python serve.py
 ```
+Then open the printed address on a device on the same Wi-Fi network.
 
-## Lesen fon
-- VT323 dan Lilita One: SIL Open Font License 1.1 (lihat folder `fonts`).
-- Ikon cuaca dan tekstur dilukis khas untuk dashboard ini.
+## Credits
+
+- Fonts: [VT323](https://fonts.google.com/specimen/VT323) and [Lilita One](https://fonts.google.com/specimen/Lilita+One), SIL Open Font License 1.1 (see `fonts/`).
+- Weather icons, textures and the app icon are original drawings made for this dashboard.

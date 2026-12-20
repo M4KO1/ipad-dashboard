@@ -1,8 +1,10 @@
-"""Pelayan web kecil untuk menghantar dashboard ke iPad melalui Wi-Fi.
+"""Small local web server to send the dashboard to an iPad over Wi-Fi.
 
-Cara guna (Windows):  python serve.py
-Kemudian buka alamat yang dipaparkan dalam Safari pada iPad.
-Tekan Ctrl+C untuk berhenti.
+Optional: the dashboard is normally served by GitHub Pages. Use this only
+when testing changes locally, or if GitHub Pages cannot be opened.
+
+Usage:  python serve.py
+Then open the printed address in Safari on the iPad. Press Ctrl+C to stop.
 """
 import http.server
 import os
@@ -17,10 +19,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map.update({
         ".appcache": "text/cache-manifest",
         ".html": "text/html; charset=utf-8",
+        ".js": "application/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".webmanifest": "application/manifest+json",
     })
 
     def end_headers(self):
-        # Manifest mesti sentiasa disemak semula supaya kemas kini sampai ke iPad.
+        # The manifest must always be re-checked so updates reach the iPad.
         if self.path.endswith(".appcache"):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
@@ -42,12 +47,12 @@ if __name__ == "__main__":
     socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer(("0.0.0.0", PORT), Handler) as httpd:
         print()
-        print("  Dashboard sedia. Buka alamat ini dalam Safari pada iPad:")
+        print("  Dashboard ready. Open this address in Safari on the iPad:")
         print()
         print("      http://%s:%d/" % (lan_ip(), PORT))
         print()
-        print("  (PC dan iPad mesti guna Wi-Fi/rangkaian yang sama.)")
-        print("  Tekan Ctrl+C untuk berhenti.")
+        print("  (The computer and the iPad must be on the same Wi-Fi network.)")
+        print("  Press Ctrl+C to stop.")
         print()
         try:
             httpd.serve_forever()

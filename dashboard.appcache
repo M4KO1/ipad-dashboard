@@ -1,13 +1,17 @@
 CACHE MANIFEST
-# versi 10
-# Naikkan nombor versi di atas setiap kali index.html diubah,
-# supaya iPad memuat turun versi baru.
+# version 11
+# Bump the version above whenever any file changes, so that iPads with an
+# offline copy (Safari on iOS 9) download the new version.
 
 CACHE:
 index.html
+style.css
+config.js
+assets.js
+app.js
 fonts/VT323-Regular.ttf
 fonts/LilitaOne-Regular.ttf
-ikon/ikon-180.png
+icons/icon-180.png
 
 NETWORK:
 *
