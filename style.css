@@ -283,6 +283,7 @@
   #gear { font-size: 18px; line-height: 26px; min-width: 34px; padding: 0 8px; }
   #dim { z-index: 10; }
   #settings { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20;
+              overflow-y: auto; -webkit-overflow-scrolling: touch;
               background: rgba(0,0,0,0.45); }
   #settingsBox { width: 420px; max-width: 86%; margin: 90px auto 0 auto; }
   .setRow { margin: 10px 0; }
@@ -332,6 +333,7 @@
     #prayerRow { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
     .sw, .sw:first-child, .sw:last-child { -webkit-flex: 1 1 28%; flex: 1 1 28%; margin: 3px; }
     #status { text-align: center; }
+    #settingsBox { margin: 16px auto; }
 
     .toy #wrap { padding-bottom: 24px; }
     .toy #top, .toy #prayer { margin-bottom: 18px; }

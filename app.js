@@ -3,6 +3,29 @@
    Plain ES5 only: this must run on Safari for iOS 9 (iPad 2).
    ===================================================================== */
 
+/* =====================================================================
+   OFFLINE COPY (AppCache, used by Safari on iOS 9)
+   ===================================================================== */
+if (window.applicationCache) {
+  window.applicationCache.addEventListener("updateready", function () {
+    try { window.applicationCache.swapCache(); } catch (e) {}
+    window.location.reload();
+  }, false);
+  setInterval(function () {
+    try { window.applicationCache.update(); } catch (e) {}
+  }, 6 * 60 * 60 * 1000);
+}
+
+// A typo in config.js would otherwise leave a blank page. Say what is wrong
+// and reload every 5 minutes, so wall displays recover once it is fixed.
+if (typeof CONFIG === "undefined") {
+  document.body.innerHTML = "<div style='padding:40px;font-size:24px;line-height:1.5'><b>config.js</b><br>" +
+    "Ada ralat dalam config.js (contohnya koma tertinggal). Semak suntingan terakhir di GitHub.<br>" +
+    "There is an error in config.js (for example a missing comma). Check the last edit on GitHub.</div>";
+  setTimeout(function () { window.location.reload(); }, 5 * 60 * 1000);
+  throw new Error("config.js did not load");
+}
+
 /* ---------- Small helpers ---------- */
 function $(id) { return document.getElementById(id); }
 function pad(n) { return n < 10 ? "0" + n : "" + n; }
@@ -31,20 +54,23 @@ function load(key) { try { return localStorage.getItem(key); } catch (e) { retur
 function unstore(key) { try { localStorage.removeItem(key); } catch (e) {} }
 
 function getJson(url, ok, fail) {
-  var x = new XMLHttpRequest();
+  var x = new XMLHttpRequest(), finished = false;
+  // A timeout fires both readystatechange and ontimeout: report only once
+  function failOnce(err) { if (!finished) { finished = true; fail(err); } }
   x.open("GET", url, true);
   x.timeout = 20000;
   x.onreadystatechange = function () {
     if (x.readyState !== 4) return;
     if (x.status === 200) {
       var data;
-      try { data = JSON.parse(x.responseText); } catch (e) { fail("bad JSON"); return; }
+      try { data = JSON.parse(x.responseText); } catch (e) { failOnce("bad JSON"); return; }
+      finished = true;
       ok(data);
     } else {
-      fail("HTTP " + x.status);
+      failOnce("HTTP " + x.status);
     }
   };
-  x.ontimeout = function () { fail("timeout"); };
+  x.ontimeout = function () { failOnce("timeout"); };
   x.send();
 }
 
@@ -440,13 +466,19 @@ function stateOf(loc) {
   if (loc.zone === "WLY02") return "Labuan";
   return ZONE_STATES[String(loc.zone).substr(0, 3)] || "";
 }
+// About 1 km: enough for weather and prayer zone, without sending out the
+// visitor's exact position.
+function roundCoord(v) { return Math.round(v * 100) / 100; }
 function saveLoc() { store("location.gps", JSON.stringify(LOC)); }
 function initLocation() {
   LOC = fixedLocation();
   if (setting("location") === "auto") {
     try {
       var c = JSON.parse(load("location.gps"));
-      if (c && c.gps && typeof c.lat === "number" && c.zone) LOC = c;   // last GPS location
+      if (c && c.gps && typeof c.lat === "number" && c.zone) {          // last GPS location
+        c.lat = roundCoord(c.lat); c.lon = roundCoord(c.lon);
+        LOC = c;
+      }
     } catch (e) {}
   }
 }
@@ -462,7 +494,7 @@ function niceName(s) {         // "LAHAD DATU" -> "Lahad Datu"
   });
 }
 
-var locating = false;
+var locating = false, zoneRetried = false;
 function findLocation(force) {
   if (setting("location") !== "auto" || !navigator.geolocation || locating) return;
   if (!force && load("location.denied")) return;
@@ -470,10 +502,10 @@ function findLocation(force) {
   navigator.geolocation.getCurrentPosition(function (pos) {
     locating = false;
     unstore("location.denied");
-    var lat = Math.round(pos.coords.latitude * 10000) / 10000;
-    var lon = Math.round(pos.coords.longitude * 10000) / 10000;
-    // Ignore small movements (< 2 km) to avoid needless reloading
-    if (!force && LOC.gps && distanceKm(LOC.lat, LOC.lon, lat, lon) < 2) return;
+    if (setting("location") !== "auto") return;   // switched to fixed meanwhile
+    var lat = roundCoord(pos.coords.latitude), lon = roundCoord(pos.coords.longitude);
+    // Ignore small movements (< 2 km), unless the zone lookup failed last time (no name)
+    if (!force && LOC.gps && LOC.name && distanceKm(LOC.lat, LOC.lon, lat, lon) < 2) return;
     moveTo(lat, lon);
   }, function (err) {
     locating = false;
@@ -489,6 +521,7 @@ function moveTo(lat, lon) {
   var next = { lat: lat, lon: lon, name: "", zone: LOC.zone, zoneName: LOC.zoneName, gps: true };
   // JAKIM zone and district name from the coordinates
   getJson("https://api.waktusolat.app/zones/" + lat + "/" + lon, function (z) {
+    if (setting("location") !== "auto") return;
     if (z && /^[A-Z]{3}[0-9]{2}$/.test(z.zone)) {
       var district = z.district ? niceName(z.district) : "";
       next.zone = z.zone;
@@ -497,13 +530,23 @@ function moveTo(lat, lon) {
     }
     useLocation(next);
   }, function () {
-    // Outside Malaysia or API failure: weather follows GPS, prayer zone unchanged
+    // Outside Malaysia or API failure: weather follows GPS, prayer zone unchanged.
+    // Retry once after a minute, then at every regular location check.
+    if (setting("location") !== "auto") return;
     useLocation(next);
+    if (!zoneRetried) { zoneRetried = true; setTimeout(function () { findLocation(false); }, 60 * 1000); }
   });
 }
 function useLocation(next) {
   var zoneChanged = next.zone !== LOC.zone;
+  var moved = distanceKm(LOC.lat, LOC.lon, next.lat, next.lon) >= 2;
   LOC = next;
+  if (moved) {          // never show the old place's data under the new name
+    lastWeather = null; lastAir = null; activeAlerts = [];
+    unstore("weather"); unstore("air");
+    weatherError = false;
+    renderWeather(); drawAlerts();
+  }
   if (LOC.gps) saveLoc();
   loadWeather();
   loadAlerts();
@@ -516,6 +559,10 @@ function locName() { return LOC.name || L().currentLocation; }
 function drawLocName() {
   var el = $("locName");
   if (el) el.innerHTML = (LOC.gps ? "&#128205; " : "") + escapeHtml(locName());
+}
+function bindLocName() {
+  drawLocName();
+  $("locName").onclick = function () { setLocationMode(setting("location") === "auto" ? "fixed" : "auto"); };
 }
 function setLocationMode(mode) {
   store("settings.location", mode);
@@ -657,7 +704,10 @@ function drawPrayer(now) {
 /* =====================================================================
    WEATHER + AIR QUALITY / UV (Open-Meteo, no API key)
    ===================================================================== */
-var lastWeather = null, lastWeatherTime = null, lastAir = null;
+var lastWeather = null, lastWeatherTime = null, lastAir = null, lastAirTime = null;
+var weatherError = false, shownStale = false;
+var STALE_MS = 3 * 60 * 60 * 1000;      // older readings are not shown as current
+function isStale(t) { return !t || new Date().getTime() - t.getTime() > STALE_MS; }
 
 function wmo(code) {           // WMO weather code -> icon key + description key
   if (code === 0) return ["clear", "clear"];
@@ -691,24 +741,40 @@ function airUrl() {
 }
 function loadWeather() {
   // Try HTTPS first; very old iOS versions sometimes fail TLS, so try HTTP too.
-  getJson(weatherUrl("https"), showWeather, function (err1) {
-    getJson(weatherUrl("http"), showWeather, function (err2) {
-      $("nowDesc").innerHTML = L().weatherFailed;
+  // Answers for a location that is no longer in use are ignored.
+  var at = LOC;
+  function show(data) { if (at === LOC) showWeather(data); }
+  getJson(weatherUrl("https"), show, function (err1) {
+    getJson(weatherUrl("http"), show, function (err2) {
+      if (at !== LOC) return;
+      weatherError = true;
+      renderWeather();
       setStatus(L().weatherError + ": " + err1 + " / " + err2);
     });
   });
   getJson(airUrl(), function (data) {
-    if (data && data.current) { lastAir = data.current; store("air", JSON.stringify(lastAir)); drawAir(); }
+    if (at !== LOC || !data || !data.current) return;
+    lastAir = data.current; lastAirTime = new Date();
+    store("air", JSON.stringify({ t: lastAirTime.getTime(), d: lastAir }));
+    drawAir();
   }, function () {});
 }
 function showWeather(data) {
   store("weather", JSON.stringify({ t: new Date().getTime(), d: data }));
-  lastWeather = data; lastWeatherTime = new Date();
+  lastWeather = data; lastWeatherTime = new Date(); weatherError = false;
   renderWeather();
 }
 function renderWeather() {
   var data = lastWeather;
-  if (!data || !data.current) return;
+  shownStale = isStale(lastWeatherTime);
+  if (!data || !data.current || shownStale) {
+    $("nowIcon").innerHTML = "";
+    $("nowTemp").innerHTML = "--&deg;";
+    $("nowDesc").innerHTML = weatherError ? L().weatherFailed : L().loadingWeather;
+    $("nowMeta").innerHTML = "<span id='locName'></span>";
+    bindLocName();
+    return;
+  }
   var cur = data.current, w = wmo(cur.weather_code);
   $("nowIcon").innerHTML = iconImg(w[0]);
   $("nowTemp").innerHTML = Math.round(cur.temperature_2m) + "&deg;";
@@ -724,8 +790,7 @@ function renderWeather() {
   $("nowMeta").innerHTML = "<span id='locName'></span><br>" + today + L().feels + " " +
     Math.round(cur.apparent_temperature) + "&deg; &middot; " + L().humidity + " " + cur.relative_humidity_2m + "%" +
     "<div id='airRow'></div>";
-  drawLocName();
-  $("locName").onclick = function () { setLocationMode(setting("location") === "auto" ? "fixed" : "auto"); };
+  bindLocName();
   drawAir();
   var t = lastWeatherTime || new Date();
   setStatus(L().weatherUpdated + " " + pad(t.getHours()) + ":" + pad(t.getMinutes()));
@@ -741,6 +806,7 @@ function drawAir() {
   var el = $("airRow");
   if (!el) return;
   var html = "";
+  if (isStale(lastAirTime)) lastAir = null;
   if (lastAir && typeof lastAir.us_aqi === "number") {
     var a = Math.round(lastAir.us_aqi), al = aqiLevel(a);
     html += "<span class='chip lv" + al + "'>" + L().air + " " + a + " &middot; " + L().aqi[al] + "</span>";
@@ -759,7 +825,7 @@ function loadCachedWeather() {
     var c = JSON.parse(load("weather"));
     if (c && c.d) { lastWeather = c.d; lastWeatherTime = new Date(c.t); }
     var a = JSON.parse(load("air"));
-    if (a) lastAir = a;
+    if (a && a.d) { lastAir = a.d; lastAirTime = new Date(a.t); }
   } catch (e) {}
   renderWeather();
 }
@@ -768,7 +834,7 @@ function loadCachedWeather() {
    METMALAYSIA WARNINGS (api.data.gov.my). Fails silently: if the data
    cannot be loaded or read, no banner is shown.
    ===================================================================== */
-var activeAlerts = [];
+var activeAlerts = [], alertsTime = null;
 
 function parseTime(s) {        // "2026-12-20T08:00:00" (Malaysia time) -> Date
   if (!s) return null;
@@ -795,17 +861,22 @@ function getJsonWithFallback(urls, ok, fail) {
 }
 
 function loadAlerts() {
-  var found = { weather: [], quake: [] }, pending = 0;
-  function done() {
-    pending--;
-    if (pending <= 0) { activeAlerts = found.weather.concat(found.quake); drawAlerts(); }
+  var found = { weather: [], quake: [] }, at = LOC;
+  function ofType(type) { return activeAlerts.filter(function (a) { return a.type === type; }); }
+  // Each feed replaces only its own warnings. A failed request changes nothing,
+  // so a warning that is still valid stays on screen.
+  function done(type) {
+    if (at !== LOC) return;
+    alertsTime = new Date();
+    activeAlerts = type === "weather" ? found.weather.concat(ofType("quake")) : ofType("weather").concat(found.quake);
+    drawAlerts();
   }
+  function keep() {}
   var state = stateOf(LOC) || "Sabah";
   var now = new Date();
 
   if (CONFIG.alerts.weather) {
-    pending++;
-    getJsonWithFallback(["https://api.data.gov.my/weather/warning?sort=-valid_to&limit=30",
+    getJsonWithFallback(["https://api.data.gov.my/weather/warning?sort=-warning_issue__issued&limit=50",
                          "https://api.data.gov.my/weather/warning?limit=100"], function (data) {
       var list = asList(data);
       if (list && list.length) {
@@ -820,11 +891,10 @@ function loadAlerts() {
             instruction: { ms: w.instruction_bm || "", en: w.instruction_en || "" } });
         }
       }
-      done();
-    }, done);
+      done("weather");
+    }, keep);
   }
   if (CONFIG.alerts.earthquake) {
-    pending++;
     getJsonWithFallback(["https://api.data.gov.my/weather/warning/earthquake?sort=-utcdatetime&limit=30",
                          "https://api.data.gov.my/weather/warning/earthquake?limit=100"], function (data) {
       var list = asList(data);
@@ -836,14 +906,15 @@ function loadAlerts() {
           if (now.getTime() - when.getTime() > CONFIG.alerts.earthquakeDays * 86400000) continue;
           var km = Math.round(distanceKm(LOC.lat, LOC.lon, lat, lon));
           if (km > CONFIG.alerts.earthquakeRadiusKm) continue;
-          found.quake.push({ type: "quake", when: when, km: km, mag: isNaN(mag) ? null : mag,
+          found.quake.push({ type: "quake", when: when,
+                             until: new Date(when.getTime() + CONFIG.alerts.earthquakeDays * 86400000), km: km, mag: isNaN(mag) ? null : mag,
                              place: q.location || q.location_original || "" });
         }
         found.quake.sort(function (a, b) { return b.when - a.when; });
         found.quake = found.quake.slice(0, 1);
       }
-      done();
-    }, done);
+      done("quake");
+    }, keep);
   }
 }
 function agoText(d) {
@@ -863,7 +934,7 @@ function alertLine(a) {
 function drawAlerts() {
   var el = $("alerts");
   var now = new Date();
-  activeAlerts = activeAlerts.filter(function (a) { return a.type !== "weather" || a.until > now; });
+  activeAlerts = activeAlerts.filter(function (a) { return a.until > now; });
   applyTheme();
   if (!activeAlerts.length) { el.style.display = "none"; return; }
   el.className = activeAlerts[0].type === "quake" ? "quake" : "";
@@ -915,6 +986,8 @@ function tickClock() {
     lastMin = now.getMinutes();
     drawSchool(now);
     drawPrayer(now);
+    if (activeAlerts.length) drawAlerts();                               // drop expired warnings
+    if (lastWeather && isStale(lastWeatherTime) !== shownStale) renderWeather();
     var dim = CONFIG.dimFrom > CONFIG.dimUntil ? (hr >= CONFIG.dimFrom || hr < CONFIG.dimUntil)
                                                : (hr >= CONFIG.dimFrom && hr < CONFIG.dimUntil);
     $("dim").style.opacity = String(CONFIG.dimStrength);
@@ -999,16 +1072,14 @@ function keepAwake() {
 }
 
 /* =====================================================================
-   OFFLINE COPY (AppCache, used by Safari on iOS 9)
+   REFRESH when the device wakes up or Wi-Fi returns (timers are paused
+   while a phone sleeps, so data can be hours old)
    ===================================================================== */
-if (window.applicationCache) {
-  window.applicationCache.addEventListener("updateready", function () {
-    try { window.applicationCache.swapCache(); } catch (e) {}
-    window.location.reload();
-  }, false);
-  setInterval(function () {
-    try { window.applicationCache.update(); } catch (e) {}
-  }, 6 * 60 * 60 * 1000);
+function refreshStale() {
+  var old = new Date().getTime() - 10 * 60 * 1000;
+  if (!lastWeather || lastWeatherTime.getTime() < old) loadWeather();
+  if (!alertsTime || alertsTime.getTime() < old) loadAlerts();
+  ensurePrayer(new Date());
 }
 
 /* =====================================================================
@@ -1027,7 +1098,6 @@ applyTheme();
 applyStaticText();
 initLocation();
 $("evHead").innerHTML = L().upcoming;
-$("nowDesc").innerHTML = L().loadingWeather;
 $("cal").onclick = calTap;
 $("calPrev").onclick = function () { calMove(-1); };
 $("calNext").onclick = function () { calMove(1); };
@@ -1048,7 +1118,8 @@ setInterval(function () { ensurePrayer(new Date()); }, 30 * 60 * 1000);
 findLocation(false);
 setInterval(function () { findLocation(false); }, 30 * 60 * 1000);
 document.addEventListener("visibilitychange", function () {
-  if (document.visibilityState === "visible") { findLocation(false); keepAwake(); }
+  if (document.visibilityState === "visible") { tickClock(); refreshStale(); findLocation(false); keepAwake(); }
 }, false);
+window.addEventListener("online", refreshStale, false);
 document.addEventListener("click", keepAwake, false);
 keepAwake();

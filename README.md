@@ -15,7 +15,7 @@ A wall dashboard that turns an old iPad (tested target: iPad 2 on iOS 9.3.5) or 
 - **Air quality and UV index**: US AQI and the current UV index. At night it shows today's peak UV instead (Open-Meteo Air Quality).
 - **MetMalaysia warnings**: active weather warnings for your state and recent earthquakes nearby (api.data.gov.my). Tap the red strip for details.
 - **Prayer times**: JAKIM e-Solat times for your zone, with a countdown to the next prayer. Imsak is shown during Ramadan.
-- **Automatic location**: weather, prayer zone and place name follow the device's location. If location is unavailable, a fixed location is used.
+- **Automatic location**: weather, prayer zone and place name follow the device's location. If location is unavailable, a fixed location is used. Coordinates are rounded to about 1 km before they are sent to the weather and prayer time services.
 - **Calendar**: tap any date to see public holidays, replacement holidays and the Sabah school calendar (KPM, Group B).
 - **Two languages**: Bahasa Melayu and English.
 - **Two themes**: "Toy" (bright blocks) and "Pixel" (pixel blocks).
