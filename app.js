@@ -16,6 +16,36 @@ if (window.applicationCache) {
   }, 6 * 60 * 60 * 1000);
 }
 
+/* Offline copy for Android Chrome and other modern browsers (sw.js).
+   This runs before anything else, so that a phone holding a broken copy can
+   still receive the corrected one. */
+var lastUpdateCheck = 0;
+function checkForUpdate() {
+  if (!navigator.serviceWorker) return;
+  lastUpdateCheck = new Date().getTime();
+  navigator.serviceWorker.ready.then(function (reg) {
+    if (reg.active) reg.active.postMessage("check-for-update");
+  });
+}
+function reloadForUpdate() {
+  var panel = document.getElementById("settings"), now = new Date().getTime(), last = 0;
+  try { last = +sessionStorage.getItem("updateReload") || 0; } catch (e) {}
+  // Not while Settings is open, and never more than once a minute
+  if ((panel && panel.style.display === "block") || now - last < 60 * 1000) {
+    setTimeout(reloadForUpdate, 20 * 1000);
+    return;
+  }
+  try { sessionStorage.setItem("updateReload", String(now)); } catch (e) {}
+  window.location.reload();
+}
+if (navigator.serviceWorker) {
+  navigator.serviceWorker.addEventListener("message", function (e) {
+    if (e.data === "updated") reloadForUpdate();
+  });
+  navigator.serviceWorker.register("sw.js").then(checkForUpdate, function () {});
+  setInterval(checkForUpdate, 6 * 60 * 60 * 1000);
+}
+
 // A typo in config.js would otherwise leave a blank page. Say what is wrong
 // and reload every 5 minutes, so wall displays recover once it is fixed.
 if (typeof CONFIG === "undefined") {
@@ -94,6 +124,7 @@ var STR = {
           showers: "Hujan lebat sekejap", storm: "Ribut petir", unknown: "-" },
     today: "Hari ini", feels: "Terasa", humidity: "Lembap",
     loadingWeather: "Memuat cuaca...", weatherFailed: "Cuaca gagal dimuat",
+    offline: "Tiada internet. Waktu solat dan kalendar guna data tersimpan.",
     weatherUpdated: "Cuaca dikemas kini", weatherError: "Ralat cuaca",
     air: "Udara", uv: "UV", uvMax: "UV maks",
     aqi: ["Baik", "Sederhana", "Kurang sihat", "Tidak sihat", "Sangat tidak sihat", "Berbahaya"],
@@ -147,6 +178,7 @@ var STR = {
           showers: "Heavy showers", storm: "Thunderstorm", unknown: "-" },
     today: "Today", feels: "Feels", humidity: "Humidity",
     loadingWeather: "Loading weather...", weatherFailed: "Weather unavailable",
+    offline: "No internet. Prayer times and calendar use saved data.",
     weatherUpdated: "Weather updated", weatherError: "Weather error",
     air: "Air", uv: "UV", uvMax: "UV max",
     aqi: ["Good", "Moderate", "Sensitive", "Unhealthy", "Very unhealthy", "Hazardous"],
@@ -611,7 +643,7 @@ function loadPrayerMonth(y, m) {
   }
   function failed(err) {
     prayerLoading[k] = false;
-    if (!prayerMonth(y, m)) {
+    if (!prayerDay(new Date())) {        // a missing next month is not a problem yet
       prayerFailed = true;
       setStatus(L().prayerFailedStatus + " (" + err + ")");
       drawPrayer(new Date());
@@ -634,7 +666,7 @@ function cleanupPrayer(y, m) {      // drop old months from storage
 }
 function ensurePrayer(now) {
   loadPrayerMonth(now.getFullYear(), now.getMonth() + 1);
-  if (now.getDate() >= 25) {        // fetch next month early
+  if (now.getDate() >= 15) {        // fetch next month early, so it also works offline
     var nx = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     loadPrayerMonth(nx.getFullYear(), nx.getMonth() + 1);
   }
@@ -749,7 +781,7 @@ function loadWeather() {
       if (at !== LOC) return;
       weatherError = true;
       renderWeather();
-      setStatus(L().weatherError + ": " + err1 + " / " + err2);
+      setStatus(navigator.onLine === false ? L().offline : L().weatherError + ": " + err1 + " / " + err2);
     });
   });
   getJson(airUrl(), function (data) {
@@ -1077,6 +1109,7 @@ function keepAwake() {
    ===================================================================== */
 function refreshStale() {
   var old = new Date().getTime() - 10 * 60 * 1000;
+  if (lastUpdateCheck < old) checkForUpdate();
   if (!lastWeather || lastWeatherTime.getTime() < old) loadWeather();
   if (!alertsTime || alertsTime.getTime() < old) loadAlerts();
   ensurePrayer(new Date());

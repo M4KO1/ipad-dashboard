@@ -20,7 +20,7 @@ A wall dashboard that turns an old iPad (tested target: iPad 2 on iOS 9.3.5) or 
 - **Two languages**: Bahasa Melayu and English.
 - **Two themes**: "Toy" (bright blocks) and "Pixel" (pixel blocks).
 - **Night mode**: the screen is darkened from 22:00 to 06:00.
-- **Works offline on old iPads**: Safari on iOS 9 keeps a copy of the dashboard (AppCache).
+- **Works offline**: after one visit with internet, the dashboard opens without it. The clock, calendar and saved prayer times keep working; weather and warnings need internet.
 - **Phone layout**: on small screens the cards stack in a single scrolling column.
 
 | Pixel theme, English | Date details |
@@ -49,7 +49,7 @@ A wall dashboard that turns an old iPad (tested target: iPad 2 on iOS 9.3.5) or 
 2. Tap **⋮ → Add to Home screen** (or **Install app**).
 3. The screen stays on while the dashboard is open. For a 24/7 display, also turn on **Developer options → Stay awake**.
 
-On Android, the dashboard needs internet access each time it opens. Only Safari on iOS keeps an offline copy.
+Open the dashboard once with internet and leave it open for a few seconds. After that it also opens without internet.
 
 ## Settings on each device
 
@@ -82,7 +82,7 @@ You can also switch between automatic and fixed location by tapping the place na
 
 ### Editing on GitHub (works from a phone)
 1. Open `config.js` in this repository, tap the pencil icon, make your change and **Commit changes**.
-2. Open `dashboard.appcache`, increase the `# version` number and **Commit changes**. Without this step, iPads keep showing the old version.
+2. Open `dashboard.appcache`, increase the `# version` number and **Commit changes**. Without this step, iPads on iOS 9 keep showing the old version. Android phones detect changes by themselves.
 3. Wait a few minutes for GitHub Pages to publish. Devices pick up the new version by themselves, or when the dashboard is reopened.
 
 ### Yearly maintenance
@@ -110,6 +110,7 @@ You can also switch between automatic and fixed location by tapping the place na
 | `style.css` | Layout and the two themes. Phone layout is at the end |
 | `assets.js` | Weather icons (generated original drawings) |
 | `dashboard.appcache` | Offline copy for Safari on iOS 9 |
+| `sw.js` | Offline copy for Android Chrome and other modern browsers. Add new files to the list in both |
 | `manifest.webmanifest`, `icons/` | Home-screen icon and full-screen mode on Android |
 | `fonts/` | VT323 and Lilita One (SIL Open Font License 1.1) |
 | `serve.py` | Optional local server for testing on the home Wi-Fi |
@@ -117,7 +118,7 @@ You can also switch between automatic and fixed location by tapping the place na
 
 ## Browser support
 
-All JavaScript is plain ES5, and the CSS avoids grid and custom properties, so the dashboard runs on Safari for iOS 9. Keep to that style when editing.
+All JavaScript except `sw.js` is plain ES5, and the CSS avoids grid and custom properties, so the dashboard runs on Safari for iOS 9. Keep to that style when editing.
 
 ## Local testing
 
