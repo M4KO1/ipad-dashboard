@@ -14,6 +14,7 @@
 const FILES = [
   "index.html", "style.css", "config.js", "assets.js", "app.js", "manifest.webmanifest",
   "fonts/VT323-Regular.ttf", "fonts/LilitaOne-Regular.ttf",
+  "fonts/ChakraPetch-SemiBold.ttf", "fonts/ShareTechMono-Regular.ttf",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"
 ];
 const PREFIX = "dashboard-";

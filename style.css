@@ -1,5 +1,6 @@
   /* Written for Safari on iOS 9: no CSS grid, no CSS variables.
-     Two themes: "toy" (bright toy blocks) and "pixel" (pixel blocks).
+     Three themes: "toy" (bright toy blocks), "pixel" (pixel blocks) and
+     "cyber" (dark with neon).
      All textures and icons are original drawings, not assets from any game. */
   @font-face { font-family: "PixelVT"; src: url("fonts/VT323-Regular.ttf") format("truetype"); }
   @font-face { font-family: "ToyLilita"; src: url("fonts/LilitaOne-Regular.ttf") format("truetype"); }
@@ -322,6 +323,116 @@
   .pixel .opt.on { background: #3f7a2a; }
   .pixel #gear { font-size: 22px; line-height: 24px; }
 
+  /* ================= THEME: CYBER =================
+     Near-black panels with neon cyan and yellow. Glows are used sparingly:
+     large shadows are slow on an iPad 2. */
+  @font-face { font-family: "CyberChakra"; src: url("fonts/ChakraPetch-SemiBold.ttf") format("truetype"); }
+  @font-face { font-family: "CyberMono"; src: url("fonts/ShareTechMono-Regular.ttf") format("truetype"); }
+  body.cyber {
+    background: #0a0a11;
+    background-image: linear-gradient(135deg, #0b1822 0%, #0a0a11 38%, #0a0a11 66%, #17170a 100%);
+    color: #f1f4fa;
+    font-family: "CyberChakra", "Helvetica Neue", Arial, sans-serif;
+  }
+  .cyber #wrap { padding: 18px 22px 14px 22px; }
+  .cyber .card {
+    background: #14141d; border: 1px solid #2a2a38; border-radius: 12px; padding: 16px 20px;
+  }
+  .cyber .muted { color: #9a9cb0; }
+  .cyber #time { font-family: "CyberMono", monospace; font-size: 124px; line-height: 0.95; letter-spacing: -4px;
+                 text-shadow: 0 0 18px rgba(0,229,255,0.45); }
+  .cyber #sec { font-family: "CyberMono", monospace; font-size: 46px; color: #f4f01c; margin-left: 12px; }
+  .cyber #date { font-size: 30px; margin-top: 4px; }
+  .cyber #greet { font-size: 19px; }
+  .cyber #schoolBadge { font-size: 18px; margin-top: 12px; padding: 7px 14px; border-radius: 8px;
+                        border: 1px solid #3a3a4a; background: #1d1d28; }
+  .cyber #schoolBadge.off { border-color: #00a9bd; background: #08303a; color: #7df3ff; }
+  .cyber #schoolBadge.school { border-color: #8f8d10; background: #2b2b0b; color: #f7f45a; }
+  .cyber #nowCard { background: #0b2a33; background-image: linear-gradient(160deg, #0d3b46, #0c161d); border-color: #0d6c7a; }
+  .cyber #nowIcon { height: 62px; }
+  .cyber #nowIcon img { width: 62px; height: 62px; }
+  .cyber #nowTemp { font-family: "CyberMono", monospace; font-size: 68px; line-height: 0.95; }
+  .cyber #nowDesc { font-size: 22px; color: #00e5ff; }
+  .cyber #nowMeta { font-size: 16px; margin-top: 2px; line-height: 1.4; color: #b9d3da; }
+  .cyber #prayer { padding-top: 12px; padding-bottom: 14px; }
+  .cyber #prayerTitle { font-size: 21px; }
+  .cyber #prayerTitle span { font-size: 14px; color: #9a9cb0; }
+  .cyber #prayerNext { font-size: 15px; color: #00e5ff; }
+  .cyber #prayerNext b { font-weight: normal; font-size: 17px; color: #f1f4fa; }
+  .cyber .sw { background: #1c1c27; border: 1px solid #2f2f3f; border-radius: 8px; }
+  .cyber .sw .n { font-size: 14px; color: #9a9cb0; }
+  .cyber .sw .t { font-family: "CyberMono", monospace; font-size: 24px; }
+  .cyber .sw.now { background: #08303a; border-color: #00a9bd; }
+  .cyber .sw.now .t { color: #00e5ff; }
+  .cyber .sw.next { background: #33330a; border-color: #f4f01c; box-shadow: 0 0 10px rgba(244,240,28,0.35); }
+  .cyber .sw.next .n { color: #d9d78a; }
+  .cyber .sw.next .t { color: #f4f01c; }
+  .cyber h3 { font-weight: normal; font-size: 20px; margin: 0 0 6px 0; padding-left: 10px; line-height: 1.1;
+              border-left: 4px solid #f4f01c; }
+  .cyber .ev { font-size: 18px; padding: 5px 0; border-bottom: 1px solid #262633; }
+  .cyber .ev:last-child { border-bottom: 0; }
+  .cyber .ev .when { color: #00e5ff; min-width: 130px; }
+  .cyber .ev .when .muted { color: #83859a; }
+  .cyber .ev.today .when { color: #f4f01c; }
+  .cyber .ev .tag { font-size: 13px; padding: 1px 8px; margin-right: 6px; border: 1px solid #00a9bd; border-radius: 20px;
+                    color: #7df3ff; background: #08303a; }
+  .cyber .ev .tag.sek { border-color: #8f8d10; color: #f7f45a; background: #2b2b0b; }
+  .cyber #calTitle { font-size: 24px; }
+  .cyber .btn { font-size: 20px; line-height: 32px; padding: 0 10px; border-radius: 8px; color: #00e5ff;
+                background: #1c1c27; border: 1px solid #0d6c7a; }
+  .cyber .btn:active { background: #08303a; }
+  .cyber table.cal { border-collapse: separate; border-spacing: 3px; }
+  .cyber table.cal th { font-weight: normal; font-size: 13px; color: #9a9cb0; padding-bottom: 2px; }
+  .cyber table.cal td { font-family: "CyberMono", monospace; font-size: 20px; height: 35px; border-radius: 7px; }
+  .cyber table.cal td.other { color: #4c4e60; }
+  .cyber table.cal td.wkend { color: #ff7f9f; }
+  .cyber table.cal td.hol { background: #0a3640; }
+  .cyber table.cal td.ph { background: #5a1230; color: #ffb3c8; }
+  .cyber table.cal td.today { background: #f4f01c; color: #14140a; box-shadow: 0 0 10px rgba(244,240,28,0.45); }
+  .cyber table.cal td.sel { box-shadow: inset 0 0 0 2px #00e5ff; }
+  .cyber table.cal td.today.sel { box-shadow: inset 0 0 0 3px #0a0a11; }
+  .cyber table.cal td .dot { background: #f4f01c; border-radius: 50%; }
+  .cyber table.cal td.today .dot { background: #14140a; }
+  .cyber #calLegend { font-size: 13px; color: #9a9cb0; margin-top: 4px; }
+  .cyber #calLegend i { border-radius: 3px; }
+  .cyber #calLegend i.lgHol { background: #0a3640; border: 1px solid #00a9bd; }
+  .cyber #calLegend i.lgPh { background: #5a1230; border: 1px solid #ff3d71; }
+  .cyber #calLegend i.lgDot { background: #f4f01c; border-radius: 50%; }
+  .cyber #status { font-size: 13px; color: #83859a; }
+  .cyber .dRow { font-size: 16px; margin-top: 5px; }
+  .cyber #detail .ev { padding: 0; border: 0; }
+  .cyber .dDate { font-size: 25px; line-height: 1.1; }
+  .cyber .dRel { font-size: 16px; color: #00e5ff; }
+  .cyber .dTerm { font-size: 15px; padding: 2px 10px; border: 1px solid #3a3a4a; border-radius: 6px; background: #1d1d28; }
+  .cyber .dTerm.off { border-color: #00a9bd; background: #08303a; color: #7df3ff; }
+  .cyber .dTerm.school { border-color: #8f8d10; background: #2b2b0b; color: #f7f45a; }
+  .cyber .dTerm.public { border-color: #ff3d71; background: #5a1230; color: #ffb3c8; }
+  .cyber #detail .btn { font-size: 16px; line-height: 28px; }
+  .cyber .chip { font-size: 14px; padding: 2px 8px; border: 1px solid; border-radius: 6px; }
+  .cyber .chip.rain { font-size: 15px; background: #0d4a63; border-color: #35c8ff; color: #c9f1ff; }
+  .cyber .chip.lv0 { background: #0b3020; border-color: #2bff88; color: #6dffae; }
+  .cyber .chip.lv1 { background: #33330a; border-color: #f4f01c; color: #f7f45a; }
+  .cyber .chip.lv2 { background: #3d2408; border-color: #ffa02b; color: #ffc072; }
+  .cyber .chip.lv3 { background: #4a1028; border-color: #ff3d71; color: #ff9db8; }
+  .cyber .chip.lv4 { background: #34134a; border-color: #c77dff; color: #e0b8ff; }
+  .cyber .chip.lv5 { background: #7a0a1a; border-color: #ff5a6e; color: #ffffff; }
+  .cyber #alerts { background: #4a1028; color: #ffd0dd; padding: 6px 12px; border: 1px solid #ff3d71; border-radius: 8px; font-size: 16px; }
+  .cyber #alerts b { font-weight: normal; color: #ffffff; }
+  .cyber #alerts.quake { background: #3d2408; border-color: #ffa02b; color: #ffd9a8; }
+  .cyber.has-alert #time { font-size: 104px; }
+  .cyber .setRow .lbl { font-size: 15px; color: #9a9cb0; }
+  .cyber .opt { color: #d5d8e6; border-color: #3a3a4a; font-size: 18px; }
+  .cyber .opt.on { background: #f4f01c; color: #14140a; border-color: #f4f01c; }
+  .cyber #gear { font-size: 15px; }
+  @media (orientation: portrait) {
+    .cyber #time { font-size: 104px; }
+    .cyber.has-alert #time { font-size: 92px; }
+    .cyber #date { font-size: 27px; }
+    .cyber .chip { font-size: 13px; padding: 2px 5px; margin-left: 1px; margin-right: 1px; }
+    .cyber table.cal td { height: 31px; }
+    .cyber .ev:nth-child(n+4) { display: none; }
+  }
+
   /* ================= PHONES (small screens): one scrollable column =================
      iPads (1024x768) are not affected by this section. */
   @media (max-width: 700px), (max-height: 560px) {
@@ -334,7 +445,7 @@
     }
     #events { overflow: visible; }
     .ev { white-space: normal; }
-    .toy .ev:nth-child(n+4), .pixel .ev:nth-child(n+4) { display: block; }
+    .toy .ev:nth-child(n+4), .pixel .ev:nth-child(n+4), .cyber .ev:nth-child(n+4) { display: block; }
     #prayerHead { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
     #prayerNext { text-align: left; width: 100%; }
     #prayerRow { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
@@ -355,6 +466,18 @@
     .toy .ev { font-size: 16px; }
     .toy .ev .when { min-width: 110px; }
     .toy table.cal td { height: 38px; font-size: 20px; }
+
+    .cyber #wrap { padding-bottom: 20px; }
+    .cyber #time, .cyber.has-alert #time { font-size: 88px; letter-spacing: -3px; }
+    .cyber #sec { font-size: 34px; }
+    .cyber #date { font-size: 23px; }
+    .cyber #greet { font-size: 16px; }
+    .cyber #schoolBadge { font-size: 15px; }
+    .cyber #nowIcon, .cyber #nowIcon img { height: 72px; }
+    .cyber #nowIcon img { width: 72px; }
+    .cyber .ev { font-size: 16px; }
+    .cyber .ev .when { min-width: 110px; }
+    .cyber table.cal td { height: 38px; }
 
     .pixel #time { font-size: 92px; }
     .pixel #sec { font-size: 40px; }

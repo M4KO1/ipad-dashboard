@@ -12,7 +12,7 @@ var CONFIG = {
   // Settings panel (gear button, bottom left); that choice is saved on
   // the device itself.
   language: "ms",            // "ms" = Bahasa Melayu, "en" = English
-  theme: "toy",              // "toy" or "pixel"
+  theme: "toy",              // "toy", "pixel" or "cyber"
   autoLocation: true,        // true = follow the device location (GPS)
 
   // Fixed location, also used when the device location is unavailable.

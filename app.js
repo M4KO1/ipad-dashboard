@@ -161,7 +161,7 @@ var STR = {
     alertKmFrom: "km dari lokasi anda", alertAgo: "lalu", alertMore: "lagi",
     alertsTitle: "Amaran", hoursShort: " jam", minsShort: " min",
     settings: "Tetapan", language: "Bahasa", theme: "Tema", location: "Lokasi",
-    themeToy: "Mainan", themePixel: "Piksel", locAutoOpt: "Automatik (GPS)", locFixedOpt: "Tetap",
+    themeToy: "Mainan", themePixel: "Piksel", themeCyber: "Siber", locAutoOpt: "Automatik (GPS)", locFixedOpt: "Tetap",
     close: "Tutup", dataSources: "Sumber data"
   },
   en: {
@@ -218,17 +218,25 @@ var STR = {
     alertKmFrom: "km from you", alertAgo: "ago", alertMore: "more",
     alertsTitle: "Warnings", hoursShort: "h", minsShort: " min",
     settings: "Settings", language: "Language", theme: "Theme", location: "Location",
-    themeToy: "Toy", themePixel: "Pixel", locAutoOpt: "Automatic (GPS)", locFixedOpt: "Fixed",
+    themeToy: "Toy", themePixel: "Pixel", themeCyber: "Cyber", locAutoOpt: "Automatic (GPS)", locFixedOpt: "Fixed",
     close: "Close", dataSources: "Data sources"
   }
 };
+
+/* Themes: icon set and raindrop used by each one (see assets.js) */
+var THEMES = {
+  toy: { icons: "svg", drop: "svgDrop" },
+  pixel: { icons: "pixel64", drop: "pixelDrop" },
+  cyber: { icons: "neon", drop: "neonDrop" }
+};
+function theme() { var t = setting("theme"); return THEMES[t] ? t : "toy"; }
 
 /* Per-device settings (saved on the device), defaults from config.js */
 function setting(name) {
   var v = load("settings." + name);
   if (v) return v;
   if (name === "language") return CONFIG.language === "en" ? "en" : "ms";
-  if (name === "theme") return CONFIG.theme === "pixel" ? "pixel" : "toy";
+  if (name === "theme") return THEMES[CONFIG.theme] ? CONFIG.theme : "toy";
   if (name === "location") return CONFIG.autoLocation ? "auto" : "fixed";
   return null;
 }
@@ -760,12 +768,11 @@ function wmo(code) {           // WMO weather code -> icon key + description key
   if (code >= 95) return ["storm", "storm"];
   return ["cloudy", "unknown"];
 }
-function pixelTheme() { return setting("theme") === "pixel"; }
 function iconImg(key) {
-  var src = pixelTheme() ? ASSETS.pixel64[key] || ASSETS.pixel64.cloudy : ASSETS.svg[key] || ASSETS.svg.cloudy;
-  return "<img src='" + src + "' alt=''>";
+  var set = ASSETS[THEMES[theme()].icons];
+  return "<img src='" + (set[key] || set.cloudy) + "' alt=''>";
 }
-function dropImg() { return "<img src='" + (pixelTheme() ? ASSETS.pixelDrop : ASSETS.svgDrop) + "' alt=''>"; }
+function dropImg() { return "<img src='" + ASSETS[THEMES[theme()].drop] + "' alt=''>"; }
 
 function weatherUrl(scheme) {
   return scheme + "://api.open-meteo.com/v1/forecast?latitude=" + LOC.lat + "&longitude=" + LOC.lon +
@@ -1106,7 +1113,7 @@ function applyStaticText() {
   $("gear").innerHTML = "&#9881; " + L().settings;
 }
 function applyTheme() {
-  document.body.className = (pixelTheme() ? "pixel" : "toy") + (activeAlerts.length ? " has-alert" : "");
+  document.body.className = theme() + (activeAlerts.length ? " has-alert" : "");
 }
 function rerenderAll() {
   applyStaticText();
@@ -1128,7 +1135,8 @@ function openSettings() {
     "<div class='setRow'><div class='lbl'>" + L().language + "</div>" +
       optBtn("language", "ms", "Bahasa Melayu") + optBtn("language", "en", "English") + "</div>" +
     "<div class='setRow'><div class='lbl'>" + L().theme + "</div>" +
-      optBtn("theme", "toy", L().themeToy) + optBtn("theme", "pixel", L().themePixel) + "</div>" +
+      optBtn("theme", "toy", L().themeToy) + optBtn("theme", "pixel", L().themePixel) +
+      optBtn("theme", "cyber", L().themeCyber) + "</div>" +
     "<div class='setRow'><div class='lbl'>" + L().location + "</div>" +
       optBtn("location", "auto", L().locAutoOpt) +
       optBtn("location", "fixed", L().locFixedOpt + " (" + escapeHtml(CONFIG.fixedLocation.prayerZoneName) + ")") + "</div>" +

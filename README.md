@@ -19,7 +19,7 @@ A wall dashboard that turns an old iPad (tested target: iPad 2 on iOS 9.3.5) or 
 - **Automatic location**: weather, prayer zone and place name follow the device's location. If location is unavailable, a fixed location is used. Coordinates are rounded to about 1 km before they are sent to the weather and prayer time services.
 - **Calendar**: tap any date to see public holidays, replacement holidays and the Sabah school calendar (KPM, Group B).
 - **Two languages**: Bahasa Melayu and English.
-- **Two themes**: "Toy" (bright blocks) and "Pixel" (pixel blocks).
+- **Three themes**: "Toy" (bright blocks), "Pixel" (pixel blocks) and "Cyber" (dark with neon cyan and yellow).
 - **Night mode**: the screen is darkened from 22:00 to 06:00.
 - **Works offline**: after one visit with internet, the dashboard opens without it. The clock, calendar and saved prayer times keep working; weather and warnings need internet.
 - **Phone layout**: on small screens the cards stack in a single scrolling column.
@@ -31,6 +31,10 @@ A wall dashboard that turns an old iPad (tested target: iPad 2 on iOS 9.3.5) or 
 | MetMalaysia warnings | Settings |
 |---|---|
 | ![Warnings](docs/screenshots/alerts-en.png) | ![Settings panel](docs/screenshots/settings-en.png) |
+
+| Cyber theme | Cyber theme on a phone |
+|---|---|
+| ![Cyber theme](docs/screenshots/ipad-cyber-en.png) | ![Cyber theme on a phone](docs/screenshots/phone-cyber-ms.png) |
 
 | iPad portrait | Android phone |
 |---|---|
@@ -59,7 +63,7 @@ Tap **⚙ Settings** (bottom left) to change these on the current device only:
 | Setting | Options |
 |---|---|
 | Language | Bahasa Melayu / English |
-| Theme | Toy / Pixel |
+| Theme | Toy / Pixel / Cyber |
 | Location | Automatic (GPS) / Fixed |
 
 You can also switch between automatic and fixed location by tapping the place name in the weather card. 📍 means automatic location is in use.
@@ -109,12 +113,12 @@ You can also switch between automatic and fixed location by tapping the place na
 | `index.html` | Page structure |
 | `config.js` | Settings and calendar data |
 | `app.js` | Logic: clock, weather, prayer times, calendar, warnings, settings, BM/EN text |
-| `style.css` | Layout and the two themes. Phone layout is at the end |
+| `style.css` | Layout and the three themes. Phone layout is at the end |
 | `assets.js` | Weather icons (generated original drawings) |
 | `dashboard.appcache` | Offline copy for Safari on iOS 9 |
 | `sw.js` | Offline copy for Android Chrome and other modern browsers. Add new files to the list in both |
 | `manifest.webmanifest`, `icons/` | Home-screen icon and full-screen mode on Android |
-| `fonts/` | VT323 and Lilita One (SIL Open Font License 1.1) |
+| `fonts/` | VT323, Lilita One, Chakra Petch and Share Tech Mono (SIL Open Font License 1.1) |
 | `serve.py` | Optional local server for testing on the home Wi-Fi |
 | `docs/screenshots/` | Images used in this README |
 
@@ -131,5 +135,5 @@ Then open the printed address on a device on the same Wi-Fi network.
 
 ## Credits
 
-- Fonts: [VT323](https://fonts.google.com/specimen/VT323) and [Lilita One](https://fonts.google.com/specimen/Lilita+One), SIL Open Font License 1.1 (see `fonts/`).
+- Fonts: [VT323](https://fonts.google.com/specimen/VT323), [Lilita One](https://fonts.google.com/specimen/Lilita+One), [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) and [Share Tech Mono](https://fonts.google.com/specimen/Share+Tech+Mono), SIL Open Font License 1.1 (see `fonts/`).
 - Weather icons, textures and the app icon are original drawings made for this dashboard.
