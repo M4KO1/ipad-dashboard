@@ -89,9 +89,9 @@
   .toy #schoolBadge.off { background: #5ee07a; }
   .toy #schoolBadge.school { background: #7cc0ff; }
   .toy #nowCard { background: #ffcc33; }
-  .toy #nowIcon { height: 72px; }
-  .toy #nowIcon img { width: 72px; height: 72px; }
-  .toy #nowTemp { font-family: "ToyLilita", sans-serif; font-size: 72px; line-height: 1; }
+  .toy #nowIcon { height: 54px; }
+  .toy #nowIcon img { width: 54px; height: 54px; }
+  .toy #nowTemp { font-family: "ToyLilita", sans-serif; font-size: 68px; line-height: 0.95; }
   .toy #nowDesc { font-family: "ToyLilita", sans-serif; font-size: 24px; color: #1d1d1d; }
   .toy #nowMeta { font-size: 16px; margin-top: 4px; line-height: 1.4; color: #4a3b00; }
   .toy #prayer { padding-top: 10px; padding-bottom: 12px; }
@@ -190,7 +190,11 @@
             box-shadow: inset 3px 3px 0 rgba(255,255,255,0.25), inset -3px -3px 0 rgba(0,0,0,0.35); }
   .pixel #schoolBadge.off { background: #3f7a2a; }
   .pixel #schoolBadge.school { background: #2c4f8f; }
-  .pixel #nowTemp { font-size: 84px; line-height: 0.95; text-shadow: 4px 4px 0 #1a1a1a; }
+  /* Same outer size, more room inside: keeps the air and UV labels on one row */
+  @media (min-width: 1000px) and (min-height: 561px) {
+    .pixel #nowCard { width: 310px; padding-left: 10px; padding-right: 10px; }
+  }
+  .pixel #nowTemp { font-size: 72px; line-height: 0.8; text-shadow: 4px 4px 0 #1a1a1a; }
   .pixel #nowDesc { font-size: 28px; color: #ffe14a; }
   .pixel #nowMeta { font-size: 22px; margin-top: 4px; line-height: 1.15; color: #e6eefc; }
   .pixel #prayer { padding-top: 10px; padding-bottom: 12px; }
@@ -265,7 +269,8 @@
     .pixel .ev:nth-child(n+4) { display: none; }
   }
   /* ================= AIR QUALITY, ALERTS, SETTINGS (all themes) ================= */
-  #airRow { margin-top: 6px; }
+  #airRow { margin-top: 2px; }
+  #rainRow .chip { margin-top: 0; }
   .chip { display: inline-block; margin: 2px 2px 0 2px; white-space: nowrap; }
   .chip.lv0 { background: #5ee07a; } .chip.lv1 { background: #ffe066; } .chip.lv2 { background: #ffa94d; }
   .chip.lv3 { background: #ff6b6b; color: #ffffff; } .chip.lv4 { background: #b565d9; color: #ffffff; }
@@ -294,6 +299,7 @@
   .pixel .credits { font-size: 18px; }
 
   .toy .chip { font-size: 14px; padding: 2px 8px; border: 2px solid #1d1d1d; border-radius: 8px; color: #1d1d1d; }
+  .toy .chip.rain { background: #7cc0ff; font-size: 15px; }
   .toy .chip.lv3, .toy .chip.lv4, .toy .chip.lv5 { color: #ffffff; }
   .toy #alerts { background: #ff4f5e; color: #ffffff; padding: 5px 12px; border: 3px solid #1d1d1d;
                  border-radius: 12px; box-shadow: 0 4px 0 #1d1d1d; font-size: 16px; }
@@ -305,7 +311,8 @@
   .toy .opt.on { background: #ffcc33; }
   .toy #gear { font-family: "Arial Rounded MT Bold", "Helvetica Neue", Arial, sans-serif; font-size: 16px; }
 
-  .pixel .chip { font-size: 20px; padding: 0 6px; border: 2px solid #111; color: #1a1a1a; text-shadow: none; }
+  .pixel .chip { font-size: 19px; padding: 0 4px; margin-left: 1px; margin-right: 1px; border: 2px solid #111; color: #1a1a1a; text-shadow: none; }
+  .pixel .chip.rain { background: #bfe3ff; }
   .pixel .chip.lv3, .pixel .chip.lv4, .pixel .chip.lv5 { color: #ffffff; }
   .pixel #alerts { background: #9b2f2f; padding: 2px 10px; border: 3px solid #111; font-size: 22px;
                    box-shadow: inset 3px 3px 0 rgba(255,255,255,0.2), inset -3px -3px 0 rgba(0,0,0,0.35); }
@@ -343,6 +350,8 @@
     .toy #greet { font-size: 16px; }
     .toy #schoolBadge { font-size: 15px; }
     .toy #nowTemp { font-size: 60px; }
+    .toy #nowIcon { height: 72px; }
+    .toy #nowIcon img { width: 72px; height: 72px; }
     .toy .ev { font-size: 16px; }
     .toy .ev .when { min-width: 110px; }
     .toy table.cal td { height: 38px; font-size: 20px; }

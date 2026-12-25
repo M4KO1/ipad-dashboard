@@ -11,7 +11,8 @@ A wall dashboard that turns an old iPad (tested target: iPad 2 on iOS 9.3.5) or 
 ## Features
 
 - **Clock**: date, Hijri date and greeting.
-- **Weather**: current conditions, today's high and low, and chance of rain (Open-Meteo).
+- **Weather**: current conditions and today's high and low (Open-Meteo).
+- **Rain forecast**: when rain is likely in the next 12 hours, for example "Rain 3–5 pm · 80%".
 - **Air quality and UV index**: US AQI and the current UV index. At night it shows today's peak UV instead (Open-Meteo Air Quality).
 - **MetMalaysia warnings**: active weather warnings for your state and recent earthquakes nearby (api.data.gov.my). Tap the red strip for details.
 - **Prayer times**: JAKIM e-Solat times for your zone, with a countdown to the next prayer. Imsak is shown during Ramadan.
@@ -72,6 +73,7 @@ You can also switch between automatic and fixed location by tapping the place na
 | `language`, `theme`, `autoLocation` | Defaults for new devices |
 | `fixedLocation` | Fallback place name, coordinates and JAKIM prayer zone |
 | `clock24h`, `showSeconds`, `weekStartsMonday`, `weekendDays` | Clock and calendar format |
+| `rain` | How many hours ahead to look for rain, and the chance (%) from which an hour counts as rainy |
 | `alerts` | MetMalaysia weather warnings and earthquake radius and age |
 | `dimFrom`, `dimUntil`, `dimStrength` | Night mode |
 | `keepScreenOn` | Keep Android screens awake |

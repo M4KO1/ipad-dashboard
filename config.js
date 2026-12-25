@@ -34,6 +34,10 @@ var CONFIG = {
   weekendDays: [0, 6],         // Sabah: Saturday & Sunday (0 = Sunday, 6 = Saturday)
   weatherRefreshMinutes: 30,
 
+  // Rain line in the weather card: how far ahead to look, and the chance
+  // (in %) from which an hour counts as rainy.
+  rain: { hours: 12, minChance: 50 },
+
   // Official MetMalaysia warnings (via api.data.gov.my).
   alerts: {
     weather: true,             // weather warnings that mention your state

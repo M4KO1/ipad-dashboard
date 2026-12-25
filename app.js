@@ -129,6 +129,9 @@ var STR = {
     air: "Udara", uv: "UV", uvMax: "UV maks",
     aqi: ["Baik", "Sederhana", "Kurang sihat", "Tidak sihat", "Sangat tidak sihat", "Berbahaya"],
     uvLv: ["Rendah", "Sederhana", "Tinggi", "Sangat tinggi", "Ekstrem"],
+    dayParts: ["pagi", "tengah hari", "petang", "malam"], midnight: "tengah malam",
+    rainAt: "Hujan", rainFrom: "Hujan dari", rainUntil: "Hujan hingga", rainOn: "Hujan berterusan",
+    rainEasing: "Hujan dijangka reda", rainNone: "Hujan tak dijangka", hoursUnit: " jam",
     prayerTitle: "Waktu Solat",
     prayers: { imsak: "Imsak", fajr: "Subuh", syuruk: "Syuruk", dhuhr: "Zohor", asr: "Asar",
                maghrib: "Maghrib", isha: "Isyak" },
@@ -183,6 +186,9 @@ var STR = {
     air: "Air", uv: "UV", uvMax: "UV max",
     aqi: ["Good", "Moderate", "Sensitive", "Unhealthy", "Very unhealthy", "Hazardous"],
     uvLv: ["Low", "Moderate", "High", "Very high", "Extreme"],
+    dayParts: ["am", "pm", "pm", "pm"], midnight: "midnight",
+    rainAt: "Rain", rainFrom: "Rain from", rainUntil: "Rain until", rainOn: "Rain continuing",
+    rainEasing: "Rain should ease soon", rainNone: "No rain expected", hoursUnit: " h",
     prayerTitle: "Prayer Times",
     prayers: { imsak: "Imsak", fajr: "Fajr", syuruk: "Sunrise", dhuhr: "Dhuhr", asr: "Asr",
                maghrib: "Maghrib", isha: "Isha" },
@@ -764,8 +770,8 @@ function dropImg() { return "<img src='" + (pixelTheme() ? ASSETS.pixelDrop : AS
 function weatherUrl(scheme) {
   return scheme + "://api.open-meteo.com/v1/forecast?latitude=" + LOC.lat + "&longitude=" + LOC.lon +
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
-    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max" +
-    "&timezone=auto&forecast_days=1";
+    "&daily=temperature_2m_max,temperature_2m_min,uv_index_max" +
+    "&hourly=precipitation_probability,precipitation&timezone=auto&forecast_days=2";
 }
 function airUrl() {
   return "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + LOC.lat + "&longitude=" + LOC.lon +
@@ -815,17 +821,69 @@ function renderWeather() {
   if (dl && dl.temperature_2m_max) {
     today = L().today + " " + Math.round(dl.temperature_2m_max[0]) + "&deg; / " +
             Math.round(dl.temperature_2m_min[0]) + "&deg;";
-    var pp = dl.precipitation_probability_max ? dl.precipitation_probability_max[0] : null;
-    if (pp !== null && pp !== undefined) today += " &middot; " + dropImg() + pp + "%";
     today += "<br>";
   }
   $("nowMeta").innerHTML = "<span id='locName'></span><br>" + today + L().feels + " " +
     Math.round(cur.apparent_temperature) + "&deg; &middot; " + L().humidity + " " + cur.relative_humidity_2m + "%" +
-    "<div id='airRow'></div>";
+    "<div id='rainRow'></div><div id='airRow'></div>";
   bindLocName();
+  drawRain();
   drawAir();
   var t = lastWeatherTime || new Date();
   setStatus(L().weatherUpdated + " " + pad(t.getHours()) + ":" + pad(t.getMinutes()));
+}
+/* ---------- Rain in the next hours ---------- */
+// Finds the next rainy spell: {start, end, chance, open} in ms, null when dry,
+// or undefined when there is no hourly data. "open" = still raining at the
+// end of the period we look at.
+function rainSpell(now) {
+  var h = lastWeather && lastWeather.hourly;
+  if (!h || !h.time || !h.precipitation_probability || !h.precipitation) return undefined;
+  var HOUR = 3600000, limit = now + CONFIG.rain.hours * HOUR;
+  var offset = (lastWeather.utc_offset_seconds || 0) * 1000, spell = null, known = false;
+  for (var i = 0; i < h.time.length; i++) {
+    var m = String(h.time[i]).match(/^(\d+)-(\d+)-(\d+)T(\d+)/);
+    if (!m) continue;
+    // Each value describes the hour BEFORE its time stamp
+    var end = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4]) - offset, start = end - HOUR;
+    if (end <= now) continue;
+    if (start >= limit) break;
+    var chance = h.precipitation_probability[i];
+    if (typeof chance !== "number") continue;
+    known = true;
+    if (chance < CONFIG.rain.minChance || !(h.precipitation[i] >= 0.1)) continue;
+    if (!spell) spell = { start: start, end: end, chance: chance };
+    else if (start - spell.end <= HOUR) {        // one dry hour does not end a spell
+      spell.end = end;
+      spell.chance = Math.max(spell.chance, chance);
+    } else break;
+  }
+  if (!known) return undefined;
+  if (spell) spell.open = spell.end >= limit;
+  return spell;
+}
+function hourPart(ms) {
+  var h = new Date(ms).getHours();
+  return h === 0 ? L().midnight : L().dayParts[h < 12 ? 0 : (h < 14 ? 1 : (h < 19 ? 2 : 3))];
+}
+function hourText(ms) { return (new Date(ms).getHours() % 12 || 12) + " " + hourPart(ms); }
+function rainText(now) {          // {text, wet} or null
+  var s = rainSpell(now), code = lastWeather.current.weather_code;
+  var raining = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+  if (s === undefined) return null;
+  if (!s) return raining ? { text: L().rainEasing, wet: true }
+                         : { text: L().rainNone + " (" + CONFIG.rain.hours + L().hoursUnit + ")", wet: false };
+  var pct = " &middot; " + s.chance + "%";
+  if (s.start <= now) return { text: s.open ? L().rainOn : L().rainUntil + " " + hourText(s.end) + pct, wet: true };
+  if (s.open) return { text: L().rainFrom + " " + hourText(s.start) + pct, wet: true };
+  var from = hourPart(s.start) === hourPart(s.end) ? new Date(s.start).getHours() % 12 || 12 : hourText(s.start);
+  return { text: L().rainAt + " " + from + "&ndash;" + hourText(s.end) + pct, wet: true };
+}
+function drawRain() {
+  var el = $("rainRow");
+  if (!el) return;
+  var r = rainText(new Date().getTime());
+  el.innerHTML = r ? "<span class='" + (r.wet ? "chip rain" : "dry") + "'>" + (r.wet ? dropImg() : "") + r.text + "</span>" : "";
 }
 function aqiLevel(v) {          // US AQI bands (similar to Malaysia's API/IPU bands)
   if (v <= 50) return 0; if (v <= 100) return 1; if (v <= 150) return 2;
@@ -1020,6 +1078,7 @@ function tickClock() {
     drawPrayer(now);
     if (activeAlerts.length) drawAlerts();                               // drop expired warnings
     if (lastWeather && isStale(lastWeatherTime) !== shownStale) renderWeather();
+    if (lastWeather && !shownStale) drawRain();
     var dim = CONFIG.dimFrom > CONFIG.dimUntil ? (hr >= CONFIG.dimFrom || hr < CONFIG.dimUntil)
                                                : (hr >= CONFIG.dimFrom && hr < CONFIG.dimUntil);
     $("dim").style.opacity = String(CONFIG.dimStrength);
