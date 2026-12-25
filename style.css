@@ -433,6 +433,56 @@
     .cyber .ev:nth-child(n+4) { display: none; }
   }
 
+  /* ================= SUNRISE & SUNSET (all themes) =================
+     Slim row under the clock; on a wide screen, a box with the sun's path
+     beside the clock (not with a 12-hour clock, which needs that space). */
+  #sunBox { margin-top: 12px; }
+  #sunBox svg { display: none; fill: none; stroke-width: 3; stroke-linecap: round; }
+  #sunBox .way { stroke-dasharray: 1 6; }
+  .sunCell { text-align: center; white-space: nowrap; }
+  .sunCell + .sunCell { margin-left: 8px; }
+  @media (min-width: 1000px) and (min-height: 561px) {
+    body:not(.h12) #sunBox { position: absolute; top: 14px; right: 18px; width: 190px; margin: 0; }
+    body:not(.h12) #sunBox svg { display: block; width: 116px; height: 65px; margin: 0 auto 2px auto; }
+    body:not(.h12) .sunCell .n, body:not(.h12) .sunCell .t { display: block; }
+    body.pixel:not(.h12) #sunBox { top: 26px; }
+    body.has-alert:not(.h12) #sunBox svg { width: 82px; height: 46px; }
+  }
+  /* Upright tablets have little height to spare: smaller clock and labels,
+     and no sun row while a warning is showing. */
+  @media (orientation: portrait) and (min-width: 701px) {
+    #sunBox { margin-top: 8px; }
+    .has-alert #sunBox { display: none; }
+    .toy #time { font-size: 82px; }
+    .pixel #time { font-size: 92px; }
+    .cyber #time, .cyber.has-alert #time { font-size: 84px; }
+    .toy .chip { font-size: 13px; padding: 2px 5px; margin-left: 1px; margin-right: 1px; }
+    .pixel .chip { font-size: 17px; padding: 0 3px; }
+  }
+
+  .toy #sunBox { font-size: 15px; }
+  .toy .sunCell { background: #fff4cc; border: 2px solid #1d1d1d; border-radius: 10px; padding: 3px 4px; }
+  .toy .sunCell .n { font-size: 13px; color: #6b5a14; }
+  .toy .sunCell .t { font-family: "ToyLilita", sans-serif; font-size: 18px; line-height: 1.1; }
+  .toy #sunBox .way, .toy #sunBox .ground { stroke: #b9bec6; }
+  .toy #sunBox .done { stroke: #ff9f1c; }
+  .toy #sunBox circle { fill: #ffcc33; stroke: #1d1d1d; stroke-width: 2.5; }
+
+  .pixel .sunCell { background: rgba(0,0,0,0.3); border: 2px solid #111; padding: 0 4px; }
+  .pixel .sunCell .n { font-size: 19px; line-height: 1; color: #d8c9a8; }
+  .pixel .sunCell .t { font-size: 24px; line-height: 1; color: #ffe14a; }
+  .pixel #sunBox .way, .pixel #sunBox .ground { stroke: #b39a78; }
+  .pixel #sunBox .done { stroke: #ffa62b; }
+  .pixel #sunBox circle { fill: #ffe14a; stroke: #111; stroke-width: 2.5; }
+
+  .cyber .sunCell { background: #1c1c27; border: 1px solid #2f2f3f; border-radius: 8px; padding: 4px; }
+  .cyber .sunCell .n { font-size: 13px; color: #9a9cb0; }
+  .cyber .sunCell .t { font-family: "CyberMono", monospace; font-size: 20px; line-height: 1.1; color: #f4f01c; }
+  .cyber #sunBox .way { stroke: #4c4e60; }
+  .cyber #sunBox .ground { stroke: #0d6c7a; }
+  .cyber #sunBox .done { stroke: #00e5ff; }
+  .cyber #sunBox circle { fill: #f4f01c; }
+
   /* ================= PHONES (small screens): one scrollable column =================
      iPads (1024x768) are not affected by this section. */
   @media (max-width: 700px), (max-height: 560px) {

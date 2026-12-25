@@ -12,6 +12,7 @@ A wall dashboard that turns an old iPad (tested target: iPad 2 on iOS 9.3.5) or 
 
 - **Clock**: date, Hijri date and greeting.
 - **Weather**: current conditions and today's high and low (Open-Meteo).
+- **Sunrise and sunset**: calculated on the device for its location, so they also work offline. JAKIM's Syuruk and Maghrib cover a whole zone and can differ by a few minutes; use the prayer times for prayer and breaking fast.
 - **Rain forecast**: when rain is likely in the next 12 hours, for example "Rain 3–5 pm · 80%".
 - **Air quality and UV index**: US AQI and the current UV index. At night it shows today's peak UV instead (Open-Meteo Air Quality).
 - **MetMalaysia warnings**: active weather warnings for your state and recent earthquakes nearby (api.data.gov.my). Tap the red strip for details.

@@ -122,6 +122,7 @@ var STR = {
     wx: { clear: "Cerah", mostlyClear: "Kebanyakannya cerah", partly: "Berawan separa",
           cloudy: "Mendung", fog: "Berkabus", drizzle: "Gerimis", rain: "Hujan", snow: "Salji",
           showers: "Hujan lebat sekejap", storm: "Ribut petir", unknown: "-" },
+    sunrise: "Terbit", sunset: "Terbenam",
     today: "Hari ini", feels: "Terasa", humidity: "Lembap",
     loadingWeather: "Memuat cuaca...", weatherFailed: "Cuaca gagal dimuat",
     offline: "Tiada internet. Waktu solat dan kalendar guna data tersimpan.",
@@ -179,6 +180,7 @@ var STR = {
     wx: { clear: "Clear", mostlyClear: "Mostly clear", partly: "Partly cloudy",
           cloudy: "Overcast", fog: "Fog", drizzle: "Drizzle", rain: "Rain", snow: "Snow",
           showers: "Heavy showers", storm: "Thunderstorm", unknown: "-" },
+    sunrise: "Sunrise", sunset: "Sunset",
     today: "Today", feels: "Feels", humidity: "Humidity",
     loadingWeather: "Loading weather...", weatherFailed: "Weather unavailable",
     offline: "No internet. Prayer times and calendar use saved data.",
@@ -599,6 +601,7 @@ function useLocation(next) {
   if (zoneChanged) { prayerMem = {}; prayerFailed = false; }
   ensurePrayer(new Date());
   drawPrayer(new Date());
+  drawSun(new Date());
   drawLocName();
 }
 function locName() { return LOC.name || L().currentLocation; }
@@ -745,6 +748,53 @@ function drawPrayer(now) {
   }
   $("prayerRow").innerHTML = html;
   $("prayerNext").innerHTML = next ? "<b>" + next.name + "</b> " + L().inTime + " " + duration(next.ts - nowTs) : "";
+}
+
+/* =====================================================================
+   SUNRISE & SUNSET, calculated on the device (NOAA formula), so the box
+   works offline. These are astronomical times for the exact location; the
+   JAKIM Syuruk and Maghrib times cover a whole zone and can differ by a few
+   minutes. Always use the prayer times for prayer and breaking fast.
+   ===================================================================== */
+function sunEvent(date, lat, lon, rising) {     // ms, or NaN when the sun does not rise/set
+  var rad = Math.PI / 180, day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  var minutes = 720 - 4 * lon;                  // first guess: solar noon, in minutes UTC
+  for (var pass = 0; pass < 3; pass++) {
+    var t = ((day + minutes * 60000) / 86400000 + 2440587.5 - 2451545) / 36525;   // Julian centuries
+    var L0 = (280.46646 + t * (36000.76983 + t * 0.0003032)) % 360;
+    var M = 357.52911 + t * (35999.05029 - 0.0001537 * t);
+    var e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
+    var C = Math.sin(M * rad) * (1.914602 - t * (0.004817 + 0.000014 * t)) +
+            Math.sin(2 * M * rad) * (0.019993 - 0.000101 * t) + Math.sin(3 * M * rad) * 0.000289;
+    var omega = (125.04 - 1934.136 * t) * rad;
+    var lambda = (L0 + C - 0.00569 - 0.00478 * Math.sin(omega)) * rad;
+    var eps = (23.439291 - 0.0130042 * t + 0.00256 * Math.cos(omega)) * rad;
+    var decl = Math.asin(Math.sin(eps) * Math.sin(lambda));
+    var y = Math.pow(Math.tan(eps / 2), 2);
+    var eqTime = 4 / rad * (y * Math.sin(2 * L0 * rad) - 2 * e * Math.sin(M * rad) +
+      4 * e * y * Math.sin(M * rad) * Math.cos(2 * L0 * rad) - 0.5 * y * y * Math.sin(4 * L0 * rad) -
+      1.25 * e * e * Math.sin(2 * M * rad));
+    // 90.833 degrees: the sun's upper edge on the horizon, including refraction
+    var hour = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(decl)) -
+                         Math.tan(lat * rad) * Math.tan(decl)) / rad;
+    minutes = 720 - 4 * (lon + (rising ? hour : -hour)) - eqTime;
+  }
+  return day + minutes * 60000;
+}
+function drawSun(now) {
+  var up = sunEvent(now, LOC.lat, LOC.lon, true), down = sunEvent(now, LOC.lat, LOC.lon, false);
+  if (isNaN(up) || isNaN(down)) { $("sunBox").innerHTML = ""; return; }
+  var f = (now.getTime() - up) / (down - up), arc = "";
+  if (f > 0 && f < 1) {
+    var x = (50 - 42 * Math.cos(Math.PI * f)).toFixed(1), y = (50 - 42 * Math.sin(Math.PI * f)).toFixed(1);
+    arc = "<path class='done' d='M8 50A42 42 0 0 1 " + x + " " + y + "'/><circle cx='" + x + "' cy='" + y + "' r='6'/>";
+  }
+  function cell(name, ms) {
+    return "<div class='sunCell grow'><span class='n'>" + name + "</span> <span class='t'>" + fmtTs(ms / 1000) + "</span></div>";
+  }
+  $("sunBox").innerHTML = "<svg viewBox='0 0 100 56'><path class='way' d='M8 50A42 42 0 0 1 92 50'/>" + arc +
+    "<path class='ground' d='M1 50H99'/></svg><div class='row'>" +
+    cell(L().sunrise, up) + cell(L().sunset, down) + "</div>";
 }
 
 /* =====================================================================
@@ -1083,6 +1133,7 @@ function tickClock() {
     lastMin = now.getMinutes();
     drawSchool(now);
     drawPrayer(now);
+    drawSun(now);
     if (activeAlerts.length) drawAlerts();                               // drop expired warnings
     if (lastWeather && isStale(lastWeatherTime) !== shownStale) renderWeather();
     if (lastWeather && !shownStale) drawRain();
@@ -1113,7 +1164,8 @@ function applyStaticText() {
   $("gear").innerHTML = "&#9881; " + L().settings;
 }
 function applyTheme() {
-  document.body.className = theme() + (activeAlerts.length ? " has-alert" : "");
+  document.body.className = theme() + (activeAlerts.length ? " has-alert" : "") +
+                            (CONFIG.clock24h ? "" : " h12");
 }
 function rerenderAll() {
   applyStaticText();
