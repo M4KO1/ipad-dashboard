@@ -21,7 +21,8 @@ A wall dashboard that turns an old iPad (tested target: iPad 2 on iOS 9.3.5) or 
 - **Calendar**: tap any date to see public holidays, replacement holidays and the Sabah school calendar (KPM, Group B).
 - **Two languages**: Bahasa Melayu and English.
 - **Three themes**: "Toy" (bright blocks), "Pixel" (pixel blocks) and "Cyber" (dark with neon cyan and yellow).
-- **Night mode**: the screen is darkened from 22:00 to 06:00.
+- **Night mode**: from 22:00 to 06:00 the dashboard is darkened. After a minute without a touch, it changes to a black screen with a small, dim clock that moves every minute. Tap to bring the dashboard back.
+- **Burn-in protection**: besides the night clock, the layout shifts by a few pixels every 5 minutes.
 - **Works offline**: after one visit with internet, the dashboard opens without it. The clock, calendar and saved prayer times keep working; weather and warnings need internet.
 - **Phone layout**: on small screens the cards stack in a single scrolling column.
 
@@ -66,6 +67,7 @@ Tap **⚙ Settings** (bottom left) to change these on the current device only:
 | Language | Bahasa Melayu / English |
 | Theme | Toy / Pixel / Cyber |
 | Location | Automatic (GPS) / Fixed |
+| Night clock | On / Off, with a preview |
 
 You can also switch between automatic and fixed location by tapping the place name in the weather card. 📍 means automatic location is in use.
 
@@ -81,6 +83,7 @@ You can also switch between automatic and fixed location by tapping the place na
 | `rain` | How many hours ahead to look for rain, and the chance (%) from which an hour counts as rainy |
 | `alerts` | MetMalaysia weather warnings and earthquake radius and age |
 | `dimFrom`, `dimUntil`, `dimStrength` | Night mode |
+| `nightClock`, `nightClockAfterSeconds` | Moving clock during night mode, against screen burn-in |
 | `keepScreenOn` | Keep Android screens awake |
 | `annualHolidays` | Fixed-date public holidays (`MM-DD`), repeated every year |
 | `holidays` | Public holidays whose date changes each year (`YYYY-MM-DD`). Add `holiday: false` for a personal event that is not a holiday, or `tentative: true` for a date that is not yet confirmed |

@@ -163,6 +163,7 @@ var STR = {
     alertsTitle: "Amaran", hoursShort: " jam", minsShort: " min",
     settings: "Tetapan", language: "Bahasa", theme: "Tema", location: "Lokasi",
     themeToy: "Mainan", themePixel: "Piksel", themeCyber: "Siber", locAutoOpt: "Automatik (GPS)", locFixedOpt: "Tetap",
+    nightClock: "Jam malam", on: "Hidup", off: "Mati", preview: "Cuba",
     close: "Tutup", dataSources: "Sumber data"
   },
   en: {
@@ -221,6 +222,7 @@ var STR = {
     alertsTitle: "Warnings", hoursShort: "h", minsShort: " min",
     settings: "Settings", language: "Language", theme: "Theme", location: "Location",
     themeToy: "Toy", themePixel: "Pixel", themeCyber: "Cyber", locAutoOpt: "Automatic (GPS)", locFixedOpt: "Fixed",
+    nightClock: "Night clock", on: "On", off: "Off", preview: "Preview",
     close: "Close", dataSources: "Data sources"
   }
 };
@@ -240,6 +242,7 @@ function setting(name) {
   if (name === "language") return CONFIG.language === "en" ? "en" : "ms";
   if (name === "theme") return THEMES[CONFIG.theme] ? CONFIG.theme : "toy";
   if (name === "location") return CONFIG.autoLocation ? "auto" : "fixed";
+  if (name === "night") return CONFIG.nightClock ? "on" : "off";
   return null;
 }
 function L() { return STR[setting("language")] || STR.ms; }
@@ -629,7 +632,7 @@ function setLocationMode(mode) {
    PRAYER TIMES (JAKIM e-Solat via api.waktusolat.app)
    ===================================================================== */
 var PRAYER_KEYS = ["imsak", "fajr", "syuruk", "dhuhr", "asr", "maghrib", "isha"];
-var prayerMem = {}, prayerLoading = {}, prayerFailed = false, hijriText = "", hijriRaw = "";
+var prayerMem = {}, prayerLoading = {}, prayerFailed = false, hijriText = "", hijriRaw = "", nextPrayer = null;
 
 function prayerKey(y, m) { return "prayer-" + LOC.zone + "-" + y + "-" + m; }
 function prayerUrl(scheme, y, m) {
@@ -715,6 +718,7 @@ function drawPrayer(now) {
   $("prayerTitle").innerHTML = L().prayerTitle + " <span>" + escapeHtml(LOC.zoneName) + " (" + LOC.zone + ")</span>";
   hijriRaw = today ? today.hijri : "";
   hijriText = fmtHijri(hijriRaw);
+  nextPrayer = null;
   if (!today) {
     $("prayerNext").innerHTML = "";
     $("prayerRow").innerHTML = "<div class='muted'>" + (prayerFailed ? L().prayerFailed : L().prayerLoading) + "</div>";
@@ -747,6 +751,7 @@ function drawPrayer(now) {
             fmtTs(shown[i].ts) + "</div></div>";
   }
   $("prayerRow").innerHTML = html;
+  nextPrayer = next;
   $("prayerNext").innerHTML = next ? "<b>" + next.name + "</b> " + L().inTime + " " + duration(next.ts - nowTs) : "";
 }
 
@@ -1137,19 +1142,64 @@ function tickClock() {
     if (activeAlerts.length) drawAlerts();                               // drop expired warnings
     if (lastWeather && isStale(lastWeatherTime) !== shownStale) renderWeather();
     if (lastWeather && !shownStale) drawRain();
-    var dim = CONFIG.dimFrom > CONFIG.dimUntil ? (hr >= CONFIG.dimFrom || hr < CONFIG.dimUntil)
-                                               : (hr >= CONFIG.dimFrom && hr < CONFIG.dimUntil);
     $("dim").style.opacity = String(CONFIG.dimStrength);
-    $("dim").style.display = dim ? "block" : "none";
+    $("dim").style.display = isNight(now) ? "block" : "none";
+    if (nightOn) drawNight();            // new time, new place
   }
+  updateNight(now);
 }
 function setStatus(msg) { $("status").innerHTML = msg; }
 
-// Anti burn-in: shift the layout a few pixels every 10 minutes (plain
-// positioning, not transforms, so text stays sharp on old iPads).
+/* ---------- Screen protection: night clock and pixel shift ---------- */
+var lastTouch = new Date().getTime(), nightOn = false, nightPreview = false;
+
+function isNight(now) {
+  var h = now.getHours(), from = CONFIG.dimFrom, until = CONFIG.dimUntil;
+  return from > until ? (h >= from || h < until) : (h >= from && h < until);
+}
+function idleSeconds(now) { return (now.getTime() - lastTouch) / 1000; }
+function updateNight(now) {
+  var want = nightPreview || (isNight(now) && setting("night") === "on" &&
+                              idleSeconds(now) >= CONFIG.nightClockAfterSeconds);
+  if (want === nightOn) return;
+  nightOn = want;
+  $("night").style.display = want ? "block" : "none";
+  if (want) drawNight();
+}
+function wakeFromNight() {
+  nightPreview = false;
+  lastTouch = new Date().getTime();
+  updateNight(new Date());
+}
+// Small, dim clock in a new random place each time it is drawn (every minute)
+function drawNight() {
+  var now = new Date(), box = $("nightBox"), html;
+  html = "<div class='nTime'>" + fmtTs(now.getTime() / 1000) + "</div>";
+  if (nextPrayer) html += "<div>" + nextPrayer.name + " " + fmtTs(nextPrayer.ts) + "</div>";
+  if (activeAlerts.length) html += "<div class='nAlert'>" + alertLine(activeAlerts[0]) + "</div>";
+  box.innerHTML = html;
+  var maxX = Math.max(0, window.innerWidth - box.offsetWidth - 20), maxY = Math.max(0, window.innerHeight - box.offsetHeight - 20);
+  var x, y, oldX = box.offsetLeft, oldY = box.offsetTop, tries = 0;
+  do {                                     // far enough that the digits do not overlap the old ones
+    x = 10 + Math.round(Math.random() * maxX);
+    y = 10 + Math.round(Math.random() * maxY);
+  } while (Math.abs(y - oldY) < 90 && Math.abs(x - oldX) < box.offsetWidth && ++tries < 20);
+  box.style.left = x + "px";
+  box.style.top = y + "px";
+}
+function noteTouch() { if (!nightOn) lastTouch = new Date().getTime(); }
+
+// Shift the layout by up to 8 pixels, but not while someone is using it.
+// Only the margins inside the page change, so it never becomes scrollable,
+// and text stays sharp on old iPads.
 function nudge() {
-  var x = Math.round(Math.random() * 8 - 4), y = Math.round(Math.random() * 8 - 4), w = $("wrap").style;
-  w.left = x + "px"; w.right = (-x) + "px"; w.top = y + "px"; w.bottom = (-y) + "px";
+  if (idleSeconds(new Date()) < 30) return;
+  var x = Math.round(Math.random() * 16 - 8), y = Math.round(Math.random() * 16 - 8), w = $("wrap");
+  var shift = { paddingLeft: x, paddingRight: -x, paddingTop: y, paddingBottom: -y }, side;
+  for (side in shift) w.style[side] = "";
+  var css = window.getComputedStyle(w), base = {};
+  for (side in shift) base[side] = parseInt(css[side], 10);
+  for (side in shift) w.style[side] = Math.max(0, base[side] + shift[side]) + "px";
 }
 
 /* =====================================================================
@@ -1192,11 +1242,15 @@ function openSettings() {
     "<div class='setRow'><div class='lbl'>" + L().location + "</div>" +
       optBtn("location", "auto", L().locAutoOpt) +
       optBtn("location", "fixed", L().locFixedOpt + " (" + escapeHtml(CONFIG.fixedLocation.prayerZoneName) + ")") + "</div>" +
+    "<div class='setRow'><div class='lbl'>" + L().nightClock + " (" + pad(CONFIG.dimFrom) + ":00&ndash;" +
+      pad(CONFIG.dimUntil) + ":00)</div>" + optBtn("night", "on", L().on) + optBtn("night", "off", L().off) +
+      "<span class='btn opt' id='setPreview'>" + L().preview + "</span></div>" +
     "<span class='btn' id='setClose'>" + L().close + "</span>" +
     "<div class='muted credits'>" + L().dataSources + ": Open-Meteo (CC BY 4.0), JAKIM e-Solat " +
     "(api.waktusolat.app), MetMalaysia (api.data.gov.my)</div>";
   $("settings").style.display = "block";
   $("setClose").onclick = function () { $("settings").style.display = "none"; };
+  $("setPreview").onclick = function () { nightPreview = true; updateNight(new Date()); };
 }
 function settingsTap(e) {
   var el = e.target || e.srcElement;
@@ -1257,6 +1311,7 @@ $("calTitle").onclick = backToToday;
 $("alerts").onclick = showAlertDetail;
 $("gear").onclick = openSettings;
 $("settings").onclick = settingsTap;
+$("night").onclick = wakeFromNight;
 
 tickClock();
 setInterval(tickClock, 1000);
@@ -1265,13 +1320,18 @@ loadWeather();
 loadAlerts();
 setInterval(loadWeather, CONFIG.weatherRefreshMinutes * 60 * 1000);
 setInterval(loadAlerts, 30 * 60 * 1000);
-setInterval(nudge, 10 * 60 * 1000);
+setInterval(nudge, 5 * 60 * 1000);
 setInterval(function () { ensurePrayer(new Date()); }, 30 * 60 * 1000);
 findLocation(false);
 setInterval(function () { findLocation(false); }, 30 * 60 * 1000);
 document.addEventListener("visibilitychange", function () {
-  if (document.visibilityState === "visible") { tickClock(); refreshStale(); findLocation(false); keepAwake(); }
+  if (document.visibilityState === "visible") { wakeFromNight(); tickClock(); refreshStale(); findLocation(false); keepAwake(); }
 }, false);
 window.addEventListener("online", refreshStale, false);
+document.addEventListener("touchstart", noteTouch, false);
+document.addEventListener("mousemove", noteTouch, false);
+document.addEventListener("keydown", noteTouch, false);
+window.addEventListener("scroll", noteTouch, false);
+window.addEventListener("resize", function () { if (nightOn) drawNight(); }, false);
 document.addEventListener("click", keepAwake, false);
 keepAwake();

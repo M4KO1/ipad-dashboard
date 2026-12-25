@@ -49,10 +49,16 @@ var CONFIG = {
   eventsShown: 4,              // upcoming events listed under the clock
   returnToTodaySeconds: 60,    // calendar jumps back to today after a tap
 
-  // Night mode: darken the screen between these hours (0-23).
+  // Night mode between these hours (0-23).
   dimFrom: 22,
   dimUntil: 6,
-  dimStrength: 0.55,           // 0 = off, 0.8 = very dark
+  dimStrength: 0.55,           // how much the dashboard is darkened: 0 = off, 0.8 = very dark
+
+  // Night clock: during night mode, a black screen with a small moving clock
+  // after this many seconds without a touch. Protects against screen burn-in.
+  // Each device can switch it off in Settings.
+  nightClock: true,
+  nightClockAfterSeconds: 60,
 
   keepScreenOn: true,          // Android/Chrome. iPad: Settings > General > Auto-Lock > Never
 
